@@ -1,0 +1,96 @@
+name: CI Build and Update Central Helm Values
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "helm/**"
+      - "**/*.md"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: activity-service
+            context: ./backend/activity-service
+            dockerfile: ./backend/activity-service/Dockerfile
+          - name: adaptive-pacing-service
+            context: ./backend/adaptive-pacing-service
+            dockerfile: ./backend/adaptive-pacing-service/Dockerfile
+          - name: equipment-service
+            context: ./backend/equipment-service
+            dockerfile: ./backend/equipment-service/Dockerfile
+          - name: user-service
+            context: ./backend/user-service
+            dockerfile: ./backend/user-service/Dockerfile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.name }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/pacerly-${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/pacerly-${{ matrix.name }}:latest
+
+  update-central-values:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update image tags in helm/pacerly/values.yaml
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          values_file = Path("helm/pacerly/values.yaml")
+          text = values_file.read_text()
+          sha = "${{ github.sha }}"
+
+          services = [
+              "activity-service",
+              "adaptive-pacing-service",
+              "equipment-service",
+              "user-service",
+          ]
+          for svc in services:
+              pattern = rf'({re.escape(svc)}:[\s\S]*?image:[\s\S]*?tag:\s*)["\']?[^"\'\n]+["\']?'
+              text, count = re.subn(pattern, rf'\g<1>"{sha}"', text, count=1)
+              if count == 0:
+                  print(f"Warning: could not find image.tag under {svc}")
+
+          values_file.write_text(text)
+          EOF
+
+      - name: Commit and push central values update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add helm/pacerly/values.yaml
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(helm): update image tags to ${{ github.sha }}"
+            git push
+          fi
