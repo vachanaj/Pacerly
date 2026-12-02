@@ -35,6 +35,24 @@ services:
       timeout: 5s
       retries: 5
 
+  paces-db:
+    image: postgres:16-alpine
+    container_name: pacerly-paces-db
+    environment:
+      POSTGRES_DB: paces
+      POSTGRES_USER: pacerly
+      POSTGRES_PASSWORD: pacerly_dev
+    ports:
+      - "5435:5432"
+    volumes:
+      - paces_data:/var/lib/postgresql/data
+      - ./databases/paces-db/schema.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pacerly -d paces"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: pacerly-rabbitmq
@@ -53,3 +71,4 @@ services:
 volumes:
   activities_data:
   equipment_data:
+  paces_data:
