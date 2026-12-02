@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pacerly
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/vachanaj/Pacerly
+    targetRevision: HEAD
+    path: helm/pacerly
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pacerly-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

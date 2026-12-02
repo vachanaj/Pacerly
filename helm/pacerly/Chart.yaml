@@ -21,6 +21,9 @@ dependencies:
   - name: equipment-service
     version: 0.1.0
     repository: "file://charts/equipment-service"
+  - name: adaptive-pacing-service
+    version: 0.1.0
+    repository: "file://charts/adaptive-pacing-service"
   - name: rabbitmq
     version: 0.1.0
     repository: "file://charts/rabbitmq"
