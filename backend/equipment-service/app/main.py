@@ -27,6 +27,7 @@ ROUTING_KEY = "activity.logged"
 
 db_pool: asyncpg.Pool | None = None
 
+DEFAULT_TEST_USER = UUID("11111111-1111-1111-1111-111111111111")
 
 class ShoeCreate(BaseModel):
     brand: str = Field(..., json_schema_extra={"example": "Adidas"})
