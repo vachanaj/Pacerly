@@ -1,96 +1,138 @@
-name: CI Build and Update Central Helm Values
+name: Pacerly CI/CD
 
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "helm/**"
-      - "**/*.md"
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
   packages: write
 
 jobs:
-  build-and-push:
+  # 1. Automated Unit & Endpoint Failure Tests (>= 50% coverage gate)
+  test-backend:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - name: activity-service
-            context: ./backend/activity-service
-            dockerfile: ./backend/activity-service/Dockerfile
-          - name: adaptive-pacing-service
-            context: ./backend/adaptive-pacing-service
-            dockerfile: ./backend/adaptive-pacing-service/Dockerfile
-          - name: equipment-service
-            context: ./backend/equipment-service
-            dockerfile: ./backend/equipment-service/Dockerfile
-          - name: user-service
-            context: ./backend/user-service
-            dockerfile: ./backend/user-service/Dockerfile
+        service:
+          - user-service
+          - activity-service
+          - equipment-service
+          - adaptive-pacing-service
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/${{ matrix.service }}/requirements.txt
+
+      - name: Install service and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/${{ matrix.service }}/requirements.txt
+          pip install pytest pytest-asyncio pytest-cov httpx aiosqlite
+
+      - name: Run pytest with >= 50% coverage gate
+        env:
+          PYTHONPATH: backend:backend/${{ matrix.service }}
+        run: |
+          pytest backend/${{ matrix.service }}/tests \
+            --cov=backend/${{ matrix.service }}/app \
+            --cov-report=term-missing \
+            --cov-fail-under=50
+
+  # 2. Build & Push Container Images to GHCR
+  build-and-push:
+    needs: test-backend
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: keycloak
+            context: backend/keycloak
+            dockerfile: backend/keycloak/Dockerfile
+          - service: user-service
+            context: backend
+            dockerfile: backend/user-service/Dockerfile
+          - service: activity-service
+            context: backend
+            dockerfile: backend/activity-service/Dockerfile
+          - service: equipment-service
+            context: backend
+            dockerfile: backend/equipment-service/Dockerfile
+          - service: adaptive-pacing-service
+            context: backend
+            dockerfile: backend/adaptive-pacing-service/Dockerfile
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push ${{ matrix.name }}
+      - name: Build and push ${{ matrix.service }} image
         uses: docker/build-push-action@v6
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/pacerly-${{ matrix.name }}:${{ github.sha }}
-            ghcr.io/${{ github.repository_owner }}/pacerly-${{ matrix.name }}:latest
+            ghcr.io/${{ github.repository_owner }}/pacerly-${{ matrix.service }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/pacerly-${{ matrix.service }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-  update-central-values:
+  # 3. GitOps: Update Helm Image Tags for Argo CD Auto-Sync
+  update-gitops-tags:
     needs: build-and-push
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: main
 
-      - name: Update image tags in helm/pacerly/values.yaml
+      - name: Update Helm image tags
         run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          import re
+          TAG="${{ github.sha }}"
+          SERVICES=("keycloak" "user-service" "activity-service" "equipment-service")
 
-          values_file = Path("helm/pacerly/values.yaml")
-          text = values_file.read_text()
-          sha = "${{ github.sha }}"
+          for svc in "${SERVICES[@]}"; do
+            # Update umbrella helm/pacerly/values.yaml if the service defines an image tag there
+            if [ -f "helm/pacerly/values.yaml" ] && [ "$(yq eval ".[\"${svc}\"].image.tag" helm/pacerly/values.yaml)" != "null" ]; then
+              yq eval ".[\"${svc}\"].image.tag = \"${TAG}\"" -i helm/pacerly/values.yaml
+            fi
 
-          services = [
-              "activity-service",
-              "adaptive-pacing-service",
-              "equipment-service",
-              "user-service",
-          ]
-          for svc in services:
-              pattern = rf'({re.escape(svc)}:[\s\S]*?image:[\s\S]*?tag:\s*)["\']?[^"\'\n]+["\']?'
-              text, count = re.subn(pattern, rf'\g<1>"{sha}"', text, count=1)
-              if count == 0:
-                  print(f"Warning: could not find image.tag under {svc}")
+            # Update subchart values.yaml
+            SUBCHART_VALUES="helm/pacerly/charts/${svc}/values.yaml"
+            if [ -f "$SUBCHART_VALUES" ]; then
+              yq eval ".image.tag = \"${TAG}\"" -i "$SUBCHART_VALUES"
+            fi
+          done
 
-          values_file.write_text(text)
-          EOF
-
-      - name: Commit and push central values update
+      - name: Commit and push updated Helm values
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add helm/pacerly/values.yaml
-          if ! git diff --staged --quiet; then
-            git commit -m "chore(helm): update image tags to ${{ github.sha }}"
+          git add helm/pacerly/values.yaml helm/pacerly/charts/*/values.yaml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(gitops): update image tags to ${{ github.sha }} [skip ci]"
             git push
           fi

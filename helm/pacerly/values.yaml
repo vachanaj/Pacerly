@@ -1,6 +1,48 @@
-global:
+postgresql:
   namespace: pacerly-app
-  domain: group-4-m7011e-ltu.se
+  auth:
+    postgresPassword: "ChangeMeRootPostgres!"
+    initdbArgs: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+
+keycloak:
+  namespace: pacerly-app
+  image:
+    repository: ghcr.io/vachanaj/pacerly-keycloak
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  keycloak:
+    hostname: "group-4-m7011e-ltu.se"
+    httpRelativePath: "/auth"
+    proxyHeaders: "xforwarded"
+  database:
+    host: "postgresql.pacerly-app.svc.cluster.local"
+    port: 5432
+    name: "keycloak"
+    username: "keycloak_user"
+    password: "ChangeMeKeycloakDb!"
+  ingress:
+    enabled: false
+
+rabbitmq:
+  namespace: pacerly-app
+  auth:
+    username: "pacerly"
+    password: "ChangeMeRabbit!"
+
+user-service:
+  replicaCount: 1
+  namespace: pacerly-app
+  image:
+    repository: ghcr.io/vachanaj/pacerly-user-service
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  database:
+    url: "postgresql+asyncpg://user_svc:ChangeMeUserDb!@postgresql.pacerly-app.svc.cluster.local:5432/user_db"
+  keycloak:
+    issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
+    internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
+  ingress:
+    enabled: false
 
 activity-service:
   replicaCount: 1
@@ -9,9 +51,6 @@ activity-service:
     repository: ghcr.io/vachanaj/pacerly-activity-service
     tag: "0.1.0"
     pullPolicy: IfNotPresent
-  service:
-    type: ClusterIP
-    port: 8000
   database:
     url: "postgresql://activity_svc:ChangeMeActivityDb!@postgresql.pacerly-app.svc.cluster.local:5432/activities_db"
   rabbitmq:
@@ -19,44 +58,33 @@ activity-service:
   keycloak:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
-  ingress:
-    enabled: false
-    className: "traefik"
-    host: "group-4-m7011e-ltu.se"
-    path: "/activities"
-    tls:
-      enabled: true
-      secretName: "group-4-m7011e-ltu-tls"
-      clusterIssuer: "letsencrypt-prod"
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
-
-user-service:
-  namespace: pacerly-app
-  image:
-    repository: ghcr.io/vachanaj/pacerly-user-service
-    tag: "0.1.0"
-    pullPolicy: IfNotPresent
 
 equipment-service:
+  replicaCount: 1
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
     tag: "0.1.0"
     pullPolicy: IfNotPresent
+  database:
+    url: "postgresql://equipment_svc:ChangeMeEquipmentDb!@postgresql.pacerly-app.svc.cluster.local:5432/equipment_db"
+  rabbitmq:
+    url: "amqp://pacerly:ChangeMeRabbit!@rabbitmq.pacerly-app.svc.cluster.local:5672/"
+  keycloak:
+    issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
+    internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
 
 adaptive-pacing-service:
+  replicaCount: 1
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
     tag: "0.1.0"
     pullPolicy: IfNotPresent
-
-postgresql: {}
-keycloak: {}
-rabbitmq: {}
+  database:
+    url: "postgresql://pacing_svc:ChangeMePacingDb!@postgresql.pacerly-app.svc.cluster.local:5432/paces_db"
+  rabbitmq:
+    url: "amqp://pacerly:ChangeMeRabbit!@rabbitmq.pacerly-app.svc.cluster.local:5672/"
+  keycloak:
+    issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
+    internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
