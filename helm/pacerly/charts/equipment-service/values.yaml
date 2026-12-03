@@ -1,26 +1,19 @@
 replicaCount: 1
-
 namespace: pacerly-app
-
 image:
   repository: ghcr.io/vachanaj/pacerly-equipment-service
-  tag: "0.1.0"
+  tag: "9b4487ed074420c802d0e841567032bc16bd66b1"
   pullPolicy: IfNotPresent
-
 service:
   type: ClusterIP
   port: 8000
-
 database:
   url: "postgresql://equipment_svc:ChangeMeEquipmentDb!@postgresql.pacerly-app.svc.cluster.local:5432/equipment_db"
-
 rabbitmq:
   url: "amqp://pacerly:ChangeMeRabbit!@rabbitmq.pacerly-app.svc.cluster.local:5672/"
-
 keycloak:
   issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
   internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
-
 ingress:
   enabled: false
   className: "nginx"
@@ -30,7 +23,6 @@ ingress:
     enabled: true
     secretName: "group-4-m7011e-ltu-tls"
     clusterIssuer: "letsencrypt-prod"
-
 resources:
   requests:
     cpu: 100m

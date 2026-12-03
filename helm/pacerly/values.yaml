@@ -3,12 +3,11 @@ postgresql:
   auth:
     postgresPassword: "ChangeMeRootPostgres!"
     initdbArgs: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
-
 keycloak:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-keycloak
-    tag: "0.1.0"
+    tag: "9b4487ed074420c802d0e841567032bc16bd66b1"
     pullPolicy: IfNotPresent
   keycloak:
     hostname: "group-4-m7011e-ltu.se"
@@ -22,19 +21,17 @@ keycloak:
     password: "ChangeMeKeycloakDb!"
   ingress:
     enabled: false
-
 rabbitmq:
   namespace: pacerly-app
   auth:
     username: "pacerly"
     password: "ChangeMeRabbit!"
-
 user-service:
   replicaCount: 1
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-user-service
-    tag: "0.1.0"
+    tag: "9b4487ed074420c802d0e841567032bc16bd66b1"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql+asyncpg://user_svc:ChangeMeUserDb!@postgresql.pacerly-app.svc.cluster.local:5432/user_db"
@@ -43,13 +40,12 @@ user-service:
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
   ingress:
     enabled: false
-
 activity-service:
   replicaCount: 1
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-activity-service
-    tag: "0.1.0"
+    tag: "9b4487ed074420c802d0e841567032bc16bd66b1"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://activity_svc:ChangeMeActivityDb!@postgresql.pacerly-app.svc.cluster.local:5432/activities_db"
@@ -58,13 +54,12 @@ activity-service:
   keycloak:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
-
 equipment-service:
   replicaCount: 1
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
-    tag: "0.1.0"
+    tag: "9b4487ed074420c802d0e841567032bc16bd66b1"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://equipment_svc:ChangeMeEquipmentDb!@postgresql.pacerly-app.svc.cluster.local:5432/equipment_db"
@@ -73,7 +68,6 @@ equipment-service:
   keycloak:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
-
 adaptive-pacing-service:
   replicaCount: 1
   namespace: pacerly-app
