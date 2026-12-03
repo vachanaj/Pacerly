@@ -1,4 +1,4 @@
-\connect adaptive_pacing_db adaptive_pacing_svc;
+\connect paces_db pacing_svc;
 
 CREATE TABLE IF NOT EXISTS fatigue_activity_ledger (
     activity_id UUID PRIMARY KEY,
