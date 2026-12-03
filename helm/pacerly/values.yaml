@@ -3,6 +3,7 @@ postgresql:
   auth:
     postgresPassword: "ChangeMeRootPostgres!"
     initdbArgs: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+
 keycloak:
   namespace: pacerly-app
   image:
@@ -21,11 +22,13 @@ keycloak:
     password: "ChangeMeKeycloakDb!"
   ingress:
     enabled: false
+
 rabbitmq:
   namespace: pacerly-app
   auth:
     username: "pacerly"
     password: "ChangeMeRabbit!"
+
 user-service:
   replicaCount: 1
   namespace: pacerly-app
@@ -40,6 +43,7 @@ user-service:
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
   ingress:
     enabled: false
+
 activity-service:
   replicaCount: 1
   namespace: pacerly-app
@@ -54,6 +58,7 @@ activity-service:
   keycloak:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
+
 equipment-service:
   replicaCount: 1
   namespace: pacerly-app
@@ -68,6 +73,7 @@ equipment-service:
   keycloak:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
+
 adaptive-pacing-service:
   replicaCount: 1
   namespace: pacerly-app
