@@ -28,8 +28,6 @@ rmq_connection: aio_pika.abc.AbstractRobustConnection | None = None
 rmq_channel: aio_pika.abc.AbstractChannel | None = None
 rmq_exchange: aio_pika.abc.AbstractExchange | None = None
 
-DEFAULT_TEST_USER = UUID("11111111-1111-1111-1111-111111111111")
-
 class SplitCreate(BaseModel):
     split_number: int = Field(..., ge=1, json_schema_extra={"example": 1})
     distance_km: float = Field(..., gt=0, json_schema_extra={"example": 1.0})
