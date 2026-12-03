@@ -1,7 +1,7 @@
 replicaCount: 1
 image:
   repository: pacerly/adaptive-pacing-service
-  tag: 68abf9e0c0a12e0ec42e763f92374ef023c4f0da
+  tag: 73fb3fdbbcda6fdee2d054cde6a65bc5c2077efc
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP
