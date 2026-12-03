@@ -12,6 +12,13 @@ TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 test_engine = create_async_engine(TEST_DB_URL)
 TestSessionLocal = async_sessionmaker(test_engine, expire_on_commit=False, class_=AsyncSession)
 
+RUNNER_USER = AuthenticatedUser(
+    user_id=uuid.UUID("11111111-1111-4111-8111-111111111111"),
+    email="runner@pacerly.se",
+    display_name="Alex Runner",
+    roles=["runner"],
+)
+
 ADMIN_USER = AuthenticatedUser(
     user_id=uuid.UUID("22222222-2222-4222-8222-222222222222"),
     email="admin@pacerly.se",
