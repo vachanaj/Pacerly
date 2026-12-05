@@ -2,7 +2,7 @@ postgresql:
   namespace: pacerly-app
   auth:
     postgresPassword: "ChangeMeRootPostgres!"
-    initdbArgs: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    initdbArgs: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --nosync"
 keycloak:
   namespace: pacerly-app
   image:
