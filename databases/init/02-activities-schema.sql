@@ -33,4 +33,4 @@ CREATE TABLE IF NOT EXISTS outbox_events (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_outbox_unpublished ON outbox_events (published, created_at) WHERE published = FALSE;
+CREATE INDEX IF NOT EXISTS idx_outbox_unpublished ON outbox_events (published, created_at) WHERE published = FALSE;
