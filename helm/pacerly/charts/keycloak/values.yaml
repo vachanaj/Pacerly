@@ -2,7 +2,7 @@ replicaCount: 1
 namespace: pacerly-app
 image:
   repository: ghcr.io/your-org/pacerly-keycloak
-  tag: "709f4e2bdf8f43657882f21c47dd598b8b7b7f6e"
+  tag: "bc06ad793914ae5d9ea1dc8171fb769061495dad"
   pullPolicy: IfNotPresent
 keycloak:
   hostname: "group-4-m7011e-ltu.se"
