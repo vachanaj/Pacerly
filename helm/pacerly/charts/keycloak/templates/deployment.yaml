@@ -50,13 +50,6 @@ spec:
           envFrom:
             - secretRef:
                 name: keycloak-secrets
-          startupProbe:
-            httpGet:
-              path: /health/started
-              port: http
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: "{{ .Values.keycloak.httpRelativePath }}/health/ready"
