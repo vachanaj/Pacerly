@@ -21,7 +21,7 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
-              containerPort: 8002
+              containerPort: 8000
           env:
             - name: KEYCLOAK_ISSUER_URL
               value: {{ .Values.keycloak.issuerUrl | quote }}

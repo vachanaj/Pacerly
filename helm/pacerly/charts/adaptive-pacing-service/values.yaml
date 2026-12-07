@@ -5,8 +5,8 @@ image:
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP
-  port: 8004
-  targetPort: 8004
+  port: 8000
+  targetPort: 8000
 env:
   rabbitmqExchange: "pacerly.events"
   rabbitmqQueue: "adaptive-pacing.activity_logged"

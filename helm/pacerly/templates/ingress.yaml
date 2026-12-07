@@ -1,6 +1,16 @@
 # Unified umbrella ingress for all services
 # Change port numbers & path name recording to each service's config
 
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: pacerly-app
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -8,11 +18,8 @@ metadata:
   namespace: pacerly-app
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    # Required so large Keycloak OIDC cookies/JWT headers do not cause 502 Bad Gateway
-    nginx.ingress.kubernetes.io/proxy-buffer-size: "128k"
-    nginx.ingress.kubernetes.io/proxy-buffers-number: "4"
-    nginx.ingress.kubernetes.io/proxy-busy-buffers-size: "256k"
+    traefik.ingress.kubernetes.io/router.entrypoints: "web,websecure"
+    traefik.ingress.kubernetes.io/router.middlewares: "pacerly-app-redirect-https@kubernetescrd"
 spec:
   ingressClassName: traefik
   tls:
@@ -43,21 +50,21 @@ spec:
               service:
                 name: activity-service
                 port:
-                  number: 8003
+                  number: 8000
           - path: /shoes
             pathType: Prefix
             backend:
               service:
                 name: equipment-service
                 port:
-                  number: 8002
+                  number: 8000
           - path: /paces
             pathType: Prefix
             backend:
               service:
                 name: adaptive-pacing-service
                 port:
-                  number: 8004
+                  number: 8000
           - path: /
             pathType: Prefix
             backend:
