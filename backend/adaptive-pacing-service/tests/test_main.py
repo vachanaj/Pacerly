@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 from fastapi.testclient import TestClient
 
 from app import main
+from shared.auth import AuthenticatedUser, get_current_user
 
 
 class FakeTransaction:
@@ -61,6 +62,13 @@ class FakeIncomingMessage:
         yield
         self.processed = True
 
+def _mock_user(user_id: UUID) -> AuthenticatedUser:
+    return AuthenticatedUser(
+        user_id=user_id,
+        email="runner@pacerly.se",
+        display_name="Test Runner",
+        roles=["runner"],
+    )
 
 def _sample_profile_row(
     user_id: UUID,
@@ -138,7 +146,7 @@ def test_derive_pace_targets_all_fatigue_states():
 
 
 # ---------------------------------------------------------------------------
-# 2. REST Endpoint Happy-Path Tests
+# 2. REST Endpoint Happy-Path Tests (JWT Overridden)
 # ---------------------------------------------------------------------------
 
 
@@ -154,9 +162,13 @@ def test_get_paces_returns_existing_profile(monkeypatch):
     existing_row = _sample_profile_row(user_id)
     fake_conn = FakeConnection(fetchrow_results=[existing_row])
     monkeypatch.setattr(main, "db_pool", FakePool(fake_conn))
+    main.app.dependency_overrides[get_current_user] = lambda: _mock_user(user_id)
 
-    client = TestClient(main.app)
-    response = client.get("/paces", headers={"X-User-Id": str(user_id)})
+    try:
+        client = TestClient(main.app)
+        response = client.get("/paces")
+    finally:
+        main.app.dependency_overrides.clear()
 
     assert response.status_code == 200
     body = response.json()
@@ -166,7 +178,7 @@ def test_get_paces_returns_existing_profile(monkeypatch):
 
 
 def test_get_paces_initializes_profile_when_missing(monkeypatch):
-    user_id = main.DEFAULT_TEST_USER
+    user_id = uuid4()
     created_row = _sample_profile_row(
         user_id,
         distance_km=0.0,
@@ -183,9 +195,13 @@ def test_get_paces_initializes_profile_when_missing(monkeypatch):
         ]
     )
     monkeypatch.setattr(main, "db_pool", FakePool(fake_conn))
+    main.app.dependency_overrides[get_current_user] = lambda: _mock_user(user_id)
 
-    client = TestClient(main.app)
-    response = client.get("/paces")
+    try:
+        client = TestClient(main.app)
+        response = client.get("/paces")
+    finally:
+        main.app.dependency_overrides.clear()
 
     assert response.status_code == 200
     body = response.json()
@@ -210,9 +226,13 @@ def test_post_recalculate_paces(monkeypatch):
         ]
     )
     monkeypatch.setattr(main, "db_pool", FakePool(fake_conn))
+    main.app.dependency_overrides[get_current_user] = lambda: _mock_user(user_id)
 
-    client = TestClient(main.app)
-    response = client.post("/paces/recalculate", headers={"X-User-Id": str(user_id)})
+    try:
+        client = TestClient(main.app)
+        response = client.post("/paces/recalculate")
+    finally:
+        main.app.dependency_overrides.clear()
 
     assert response.status_code == 200
     body = response.json()
@@ -226,16 +246,18 @@ def test_post_recalculate_paces(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def test_get_paces_invalid_user_id_header_returns_422():
+def test_get_paces_missing_jwt_returns_401():
+    main.app.dependency_overrides.clear()
     client = TestClient(main.app)
-    response = client.get("/paces", headers={"X-User-Id": "not-a-valid-uuid"})
-    assert response.status_code == 422
+    response = client.get("/paces")
+    assert response.status_code == 401
 
 
-def test_recalculate_invalid_user_id_header_returns_422():
+def test_recalculate_paces_missing_jwt_returns_401():
+    main.app.dependency_overrides.clear()
     client = TestClient(main.app)
-    response = client.post("/paces/recalculate", headers={"X-User-Id": "12345"})
-    assert response.status_code == 422
+    response = client.post("/paces/recalculate")
+    assert response.status_code == 401
 
 
 def test_paces_unsupported_http_method_returns_405():

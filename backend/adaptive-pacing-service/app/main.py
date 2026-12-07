@@ -3,14 +3,15 @@ import json
 import os
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
 from uuid import UUID
 
 import aio_pika
 import asyncpg
-from fastapi import FastAPI, Header
-from pydantic import BaseModel
+from fastapi import Depends, FastAPI  # <-- JWT: replaced Header with Depends
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from shared.auth import AuthenticatedUser, get_current_user  # <-- JWT
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -22,11 +23,18 @@ RABBITMQ_URL = os.getenv(
 )
 DEFAULT_BASELINE_PACE_SEC = int(os.getenv("DEFAULT_BASELINE_PACE_SEC", "330"))
 
-EXCHANGE_NAME = "pacerly.events"
-QUEUE_NAME = "adaptive-pacing.activity.logged"
-ROUTING_KEY = "activity.logged"
+EXCHANGE_NAME = os.getenv("RABBITMQ_EXCHANGE", "pacerly.events")
+QUEUE_NAME = os.getenv("RABBITMQ_QUEUE", "adaptive-pacing.activity.logged")
+ROUTING_KEY = os.getenv("RABBITMQ_ROUTING_KEY", "activity.logged")
 
-DEFAULT_TEST_USER = UUID("11111111-1111-1111-1111-111111111111")
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
+    if origin.strip()
+]
 
 db_pool: asyncpg.Pool | None = None
 
@@ -234,10 +242,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Pacerly Adaptive Pacing Service", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -266,21 +271,25 @@ async def health_check():
 
 @app.get("/paces", response_model=PaceProfileResponse)
 async def get_paces(
-    x_user_id: Annotated[UUID, Header()] = DEFAULT_TEST_USER,
+    current_user: AuthenticatedUser = Depends(get_current_user),  # <-- JWT
 ):
     async with db_pool.acquire() as conn:
         row = await conn.fetchrow(
             "SELECT * FROM adaptive_pace_profiles WHERE user_id = $1",
-            x_user_id,
+            current_user.user_id,  # <-- JWT
         )
-        data = dict(row) if row else await recalculate_user_profile(conn, x_user_id)
+        data = (
+            dict(row)
+            if row
+            else await recalculate_user_profile(conn, current_user.user_id)
+        )
     return format_profile(data)
 
 
 @app.post("/paces/recalculate", response_model=PaceProfileResponse)
 async def trigger_recalculate(
-    x_user_id: Annotated[UUID, Header()] = DEFAULT_TEST_USER,
+    current_user: AuthenticatedUser = Depends(get_current_user),  # <-- JWT
 ):
     async with db_pool.acquire() as conn, conn.transaction():
-        data = await recalculate_user_profile(conn, x_user_id)
+        data = await recalculate_user_profile(conn, current_user.user_id)  # <-- JWT
     return format_profile(data)
