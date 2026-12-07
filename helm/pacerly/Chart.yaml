@@ -27,5 +27,8 @@ dependencies:
   - name: rabbitmq
     version: 0.1.0
     repository: "file://charts/rabbitmq"
+  - name: frontend
+    version: 0.1.0
+    repository: "file://charts/frontend"
 
 # Deploy using command: helm upgrade --install pacerly ./helm/pacerly -n pacerly-app --create-namespace

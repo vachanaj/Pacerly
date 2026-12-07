@@ -72,6 +72,9 @@ jobs:
           - service: adaptive-pacing-service
             context: backend
             dockerfile: backend/adaptive-pacing-service/Dockerfile
+          - service: frontend
+            context: frontend
+            dockerfile: frontend/Dockerfile
 
     steps:
       - name: Checkout repository
@@ -112,7 +115,7 @@ jobs:
       - name: Update Helm image tags
         run: |
           TAG="${{ github.sha }}"
-          SERVICES=("keycloak" "user-service" "activity-service" "equipment-service" "adaptive-pacing-service")
+          SERVICES=("keycloak" "user-service" "activity-service" "equipment-service" "adaptive-pacing-service" "frontend")
 
           for svc in "${SERVICES[@]}"; do
             # Update umbrella helm/pacerly/values.yaml if the service defines an image tag there
