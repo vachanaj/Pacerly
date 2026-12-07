@@ -1,25 +1,29 @@
 replicaCount: 1
+namespace: pacerly-app
 image:
-  repository: pacerly/adaptive-pacing-service
-  tag: bc06ad793914ae5d9ea1dc8171fb769061495dad
+  repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
+  tag: "2e121b609efb0b307ba9272f45ed3eae6aed6804"
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP
-  port: 8004
-  targetPort: 8004
-env:
-  rabbitmqExchange: "pacerly.events"
-  rabbitmqQueue: "adaptive-pacing.activity_logged"
-  rabbitmqRoutingKey: "activity.logged"
-  corsOrigins: "http://localhost:5173,http://127.0.0.1:5173"
-secrets:
-  # Update for in-cluster Kubernetes hostnames/credentials when deploying to a cluster
-  databaseUrl: "postgresql://pacerly:pacerly_dev@localhost:5435/paces"
-  rabbitmqUrl: "amqp://pacerly:pacerly_dev@localhost:5672/"
+  port: 8000
+database:
+  # Must use postgresql:// (not postgresql+asyncpg://) for asyncpg.create_pool
+  url: "postgresql://pacing_svc:ChangeMePacingDb!@postgresql.pacerly-app.svc.cluster.local:5432/paces_db"
+rabbitmq:
+  url: "amqp://pacerly:ChangeMeRabbit!@rabbitmq.pacerly-app.svc.cluster.local:5672/"
+  exchange: "pacerly.events"
+  queue: "adaptive-pacing.activity_logged"
+  routingKey: "activity.logged"
+keycloak:
+  issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
+  internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
+cors:
+  origins: "https://group-4-m7011e-ltu.se,http://localhost:5173,http://127.0.0.1:5173"
 resources:
   requests:
     cpu: 100m
-    memory: 128Mi
+    memory: 256Mi
   limits:
     cpu: 500m
     memory: 512Mi
