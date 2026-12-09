@@ -7,7 +7,7 @@ keycloak:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-keycloak
-    tag: "2e121b609efb0b307ba9272f45ed3eae6aed6804"
+    tag: "782e4f8bcb8478e75764a55825d09df623916b2c"
     pullPolicy: IfNotPresent
   keycloak:
     hostname: "group-4-m7011e-ltu.se"
@@ -31,7 +31,7 @@ user-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-user-service
-    tag: "2e121b609efb0b307ba9272f45ed3eae6aed6804"
+    tag: "782e4f8bcb8478e75764a55825d09df623916b2c"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql+asyncpg://user_svc:ChangeMeUserDb!@postgresql.pacerly-app.svc.cluster.local:5432/user_db"
@@ -45,7 +45,7 @@ activity-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-activity-service
-    tag: "2e121b609efb0b307ba9272f45ed3eae6aed6804"
+    tag: "782e4f8bcb8478e75764a55825d09df623916b2c"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://activity_svc:ChangeMeActivityDb!@postgresql.pacerly-app.svc.cluster.local:5432/activities_db"
@@ -59,7 +59,7 @@ equipment-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
-    tag: "2e121b609efb0b307ba9272f45ed3eae6aed6804"
+    tag: "782e4f8bcb8478e75764a55825d09df623916b2c"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://equipment_svc:ChangeMeEquipmentDb!@postgresql.pacerly-app.svc.cluster.local:5432/equipment_db"
@@ -73,7 +73,7 @@ adaptive-pacing-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
-    tag: "2e121b609efb0b307ba9272f45ed3eae6aed6804"
+    tag: "782e4f8bcb8478e75764a55825d09df623916b2c"
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
