@@ -241,7 +241,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Pacerly Adaptive Pacing Service", 
-    docs_url="/user/docs",
+    docs_url="/paces/docs",
     lifespan=lifespan)
     
 app.add_middleware(

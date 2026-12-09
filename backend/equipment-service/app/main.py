@@ -110,7 +110,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Pacerly Equipment Service", 
-    docs_url="/user/docs",
+    docs_url="/shoes/docs",
     lifespan=lifespan)
 
 
