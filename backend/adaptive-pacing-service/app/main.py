@@ -239,7 +239,11 @@ async def lifespan(app: FastAPI):
     await db_pool.close()
 
 
-app = FastAPI(title="Pacerly Adaptive Pacing Service", lifespan=lifespan)
+app = FastAPI(
+    title="Pacerly Adaptive Pacing Service", 
+    docs_url="/user/docs",
+    lifespan=lifespan)
+    
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,

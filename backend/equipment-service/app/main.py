@@ -108,7 +108,10 @@ async def lifespan(app: FastAPI):
     await db_pool.close()
 
 
-app = FastAPI(title="Pacerly Equipment Service", lifespan=lifespan)
+app = FastAPI(
+    title="Pacerly Equipment Service", 
+    docs_url="/user/docs",
+    lifespan=lifespan)
 
 
 def format_shoe(row: asyncpg.Record) -> dict:
