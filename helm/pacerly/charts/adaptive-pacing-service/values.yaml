@@ -2,7 +2,7 @@ replicaCount: 1
 namespace: pacerly-app
 image:
   repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
-  tag: "516360fb047034af82e5ef06af46f57a03d462f7"
+  tag: "56171899a64d283e27775e3cc636cb649ea4b79e"
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP
