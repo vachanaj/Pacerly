@@ -1,0 +1,21 @@
+replicaCount: 1
+
+namespace: pacerly-app
+
+image:
+  repository: ghcr.io/vachanaj/pacerly-frontend
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
