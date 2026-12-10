@@ -8,10 +8,17 @@ from uuid import UUID
 
 import aio_pika
 import asyncpg
-from fastapi import Depends, FastAPI, HTTPException  # <-- JWT: added Depends, removed Header
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+)  # <-- JWT: added Depends, removed Header
 from pydantic import BaseModel, Field
 
-from shared.auth import AuthenticatedUser, get_current_user  # <-- JWT: import Keycloak auth
+from shared.auth import (
+    AuthenticatedUser,
+    get_current_user,
+)  # <-- JWT: import Keycloak auth
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -26,6 +33,7 @@ QUEUE_NAME = "equipment.activity_logged"
 ROUTING_KEY = "activity.logged"
 
 db_pool: asyncpg.Pool | None = None
+
 
 class ShoeCreate(BaseModel):
     brand: str = Field(..., json_schema_extra={"example": "Adidas"})
@@ -109,9 +117,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Pacerly Equipment Service", 
+    title="Pacerly Equipment Service",
+    openapi_url="/shoes/openapi.json",  # <-- Optional: ensures Swagger works behind /activities Ingress
     docs_url="/shoes/docs",
-    lifespan=lifespan)
+    lifespan=lifespan,
+)
 
 
 def format_shoe(row: asyncpg.Record) -> dict:
