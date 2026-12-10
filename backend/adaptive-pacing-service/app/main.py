@@ -240,10 +240,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Pacerly Adaptive Pacing Service", 
+    title="Pacerly Adaptive Pacing Service",
+    openapi_url="/paces/openapi.json",  # <-- Optional: ensures Swagger works behind /activities Ingress
     docs_url="/paces/docs",
-    lifespan=lifespan)
-    
+    lifespan=lifespan,
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
