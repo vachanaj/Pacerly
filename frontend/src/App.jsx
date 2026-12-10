@@ -6,8 +6,8 @@ import Dashboard from "./pages/Dashboard";
 
 export default function App() {
   const { isAuthenticated, loading, logout } = useAuth();
-  // Default to "profile" immediately after Keycloak login as requested
-  const [activeTab, setActiveTab] = useState("profile");
+  // Land on the dashboard (shoes & pacing) right after login
+  const [activeTab, setActiveTab] = useState("shoes");
 
   if (loading) {
     return (
@@ -30,19 +30,12 @@ export default function App() {
             <button
               type="button"
               className="brand-logo-btn"
-              onClick={() => setActiveTab("profile")}
+              onClick={() => setActiveTab("shoes")}
             >
               Pacerly
             </button>
 
             <nav className="nav-tabs" aria-label="Primary">
-              <button
-                type="button"
-                className={`nav-tab ${activeTab === "profile" ? "active" : ""}`}
-                onClick={() => setActiveTab("profile")}
-              >
-                Profile
-              </button>
               <button
                 type="button"
                 className={`nav-tab ${activeTab === "shoes" ? "active" : ""}`}
@@ -56,6 +49,13 @@ export default function App() {
                 onClick={() => setActiveTab("log")}
               >
                 Log a run
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${activeTab === "profile" ? "active" : ""}`}
+                onClick={() => setActiveTab("profile")}
+              >
+                Profile
               </button>
             </nav>
           </div>

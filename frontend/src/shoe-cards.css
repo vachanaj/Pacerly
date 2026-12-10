@@ -1,0 +1,114 @@
+/* Shoes & pacing + Log a run. Uses the design tokens from styles.css and is
+   scoped to .dash-body so nothing else in the app is affected. */
+
+.dash-body .muted-text {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.dash-body h2 {
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/* ---- Shoe cards ---- */
+
+.dash-body .shoe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 340px));
+  gap: 20px;
+  margin: 24px 0;
+}
+
+.dash-body .shoe {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dash-body .shoe h3 {
+  margin: 0 0 4px;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.dash-body .shoe p {
+  margin: 0;
+}
+
+.dash-body .shoe .wear-bar {
+  margin: 16px 0 10px;
+}
+
+.dash-body .shoe .small {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.dash-body .shoe .pace-label {
+  margin-top: 20px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.dash-body .shoe .pace {
+  margin: 2px 0 20px;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--brand-primary);
+}
+
+/* ---- Add a shoe dialog + Log a run form ---- */
+
+.dash-body dialog.card {
+  width: min(460px, calc(100% - 32px));
+  color: var(--text-primary);
+}
+
+.dash-body dialog.card::backdrop {
+  background: rgba(24, 19, 38, 0.45);
+}
+
+.dash-body .add-shoe {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 460px;
+}
+
+.dash-body .add-shoe h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.dash-body .add-shoe label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.dash-body .add-shoe input,
+.dash-body .add-shoe select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.dash-body .add-shoe input:focus,
+.dash-body .add-shoe select:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}

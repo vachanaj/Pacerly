@@ -186,9 +186,13 @@ export default function ProfilePage({ onNavigateTab }) {
 
   if (loading) {
     return (
-      <div className="page-container">
-        <h1 className="page-heading">Profile</h1>
-        <div className="card">Loading runner profile...</div>
+      <div>
+        <div className="page-heading">
+          <div>
+            <h1>Profile</h1>
+            <p>Loading runner profile...</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -198,32 +202,31 @@ export default function ProfilePage({ onNavigateTab }) {
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="page-container">
-      <h1 className="page-heading">Profile</h1>
+    <div>
+      <div className="page-heading">
+        <div>
+          <h1>Profile</h1>
+        </div>
+      </div>
 
-      {/* Top Identity Card (matches reference UI) */}
+      {/* Top Identity Card */}
       <section className="card profile-header-card">
         <div className="profile-identity">
           <div className="avatar-circle" aria-hidden="true">
             {initial}
           </div>
           <div>
-            <div className="profile-name-row">
-              <h2 className="profile-name">{displayName}</h2>
-              {user?.isAdmin && <span className="role-badge">Admin</span>}
-              <span
-                className={`status-pill ${
-                  profile?.profile_completed ? "status-complete" : "status-pending"
-                }`}
-              >
-                {profile?.profile_completed ? "Metrics complete" : "Complete physiology"}
-              </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <h2 className="card-title" style={{ fontSize: "1.35rem" }}>
+                {displayName}
+              </h2>
+              {user?.isAdmin && <span className="badge badge-purple">Admin</span>}
             </div>
-            <p className="muted-text">{email}</p>
+            <p className="card-subtitle">{email}</p>
           </div>
         </div>
 
-        <div className="profile-quick-actions">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
           <button
             type="button"
             className="btn-primary-pill"
@@ -236,13 +239,13 @@ export default function ProfilePage({ onNavigateTab }) {
             className="btn-outline-pill"
             onClick={() => onNavigateTab("shoes")}
           >
-            Shoes &amp; pacing
+            Shoes & pacing
           </button>
         </div>
       </section>
 
-      {/* Three Stat Cards (matches reference UI) */}
-      <section className="stats-grid">
+      {/* Three Stat Cards */}
+      <section className="stats-grid" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
         <div className="card stat-card">
           <div className="stat-value">{stats.runsCount}</div>
           <div className="stat-label">runs logged</div>
@@ -259,8 +262,8 @@ export default function ProfilePage({ onNavigateTab }) {
 
       {feedback.message && (
         <div
-          className={`alert-banner ${
-            feedback.type === "error" ? "alert-error" : "alert-success"
+          className={`banner ${
+            feedback.type === "error" ? "banner-error" : "banner-success"
           }`}
           role="status"
         >
@@ -269,11 +272,11 @@ export default function ProfilePage({ onNavigateTab }) {
       )}
 
       {/* Physiological Metrics & Training Baseline Form (PUT /user/me) */}
-      <section className="card form-card">
-        <div className="card-header-row">
+      <section className="card" style={{ marginBottom: "20px" }}>
+        <div className="card-header">
           <div>
-            <h2 className="card-title">Runner Physiology &amp; Targets</h2>
-            <p className="muted-text">
+            <h2 className="card-title">Runner Physiology & Targets</h2>
+            <p className="card-subtitle">
               Used by Adaptive Pacing to calibrate your training zones (current baseline:{" "}
               <strong>{formatPace(form.baseline_pace_sec_per_km)}</strong>).
             </p>
@@ -281,7 +284,7 @@ export default function ProfilePage({ onNavigateTab }) {
         </div>
 
         <form onSubmit={handleSaveProfile} className="profile-form-grid">
-          <div className="form-group full-span">
+          <div className="form-group full">
             <label htmlFor="display_name">Display name</label>
             <input
               id="display_name"
@@ -384,7 +387,7 @@ export default function ProfilePage({ onNavigateTab }) {
             />
           </div>
 
-          <div className="form-actions full-span">
+          <div className="form-actions" style={{ gridColumn: "1 / -1", marginTop: "4px" }}>
             <button type="submit" className="btn-primary-pill" disabled={saving}>
               {saving ? "Saving..." : "Save profile"}
             </button>
@@ -393,10 +396,10 @@ export default function ProfilePage({ onNavigateTab }) {
       </section>
 
       {/* GDPR Data Portability & Erasure (REQ24 / REQ25) */}
-      <section className="card gdpr-card">
+      <section className="card gdpr-card" style={{ marginBottom: "20px" }}>
         <div>
-          <h2 className="card-title">Privacy &amp; Data Controls (GDPR)</h2>
-          <p className="muted-text">
+          <h2 className="card-title">Privacy & Data Controls (GDPR)</h2>
+          <p className="card-subtitle">
             Download a machine-readable JSON copy of your profile or permanently erase your
             runner record from User Service.
           </p>
@@ -416,17 +419,17 @@ export default function ProfilePage({ onNavigateTab }) {
               Delete profile data
             </button>
           ) : (
-            <div className="confirm-delete-group">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
               <button
                 type="button"
-                className="btn-danger-pill"
+                className="btn btn-danger"
                 onClick={handleDeleteAccount}
               >
                 Confirm permanent deletion
               </button>
               <button
                 type="button"
-                className="btn-text"
+                className="btn btn-ghost"
                 onClick={() => setConfirmDelete(false)}
               >
                 Cancel
@@ -438,9 +441,13 @@ export default function ProfilePage({ onNavigateTab }) {
 
       {/* Admin-Only RBAC View (GET /user/admin/profiles) */}
       {user?.isAdmin && (
-        <section className="card admin-card">
-          <h2 className="card-title">Admin Directory · Registered Runners ({adminProfiles.length})</h2>
-          <div className="table-wrapper">
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              Admin Directory · Registered Runners ({adminProfiles.length})
+            </h2>
+          </div>
+          <div style={{ overflowX: "auto" }}>
             <table className="admin-table">
               <thead>
                 <tr>
