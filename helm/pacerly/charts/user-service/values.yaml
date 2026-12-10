@@ -2,7 +2,7 @@ replicaCount: 1
 namespace: pacerly-app
 image:
   repository: ghcr.io/your-org/pacerly-user-service
-  tag: "097a545dbb036022789055b94961461b8e410685"
+  tag: "516360fb047034af82e5ef06af46f57a03d462f7"
   pullPolicy: IfNotPresent
 service:
   type: ClusterIP

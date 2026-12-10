@@ -1,17 +1,13 @@
 replicaCount: 1
-
 namespace: pacerly-app
-
 image:
   repository: ghcr.io/vachanaj/pacerly-frontend
-  tag: "0.1.0"
+  tag: "516360fb047034af82e5ef06af46f57a03d462f7"
   pullPolicy: IfNotPresent
-
 service:
   type: ClusterIP
   port: 80
   targetPort: 8080
-
 resources:
   requests:
     cpu: 50m
