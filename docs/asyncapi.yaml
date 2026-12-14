@@ -1,0 +1,104 @@
+asyncapi: 2.6.0
+info:
+  title: Pacerly Asynchronous Events API
+  version: 1.0.0
+  description: >
+    Event-driven RabbitMQ messaging contracts published by activity-service via
+    the Transactional Outbox pattern and consumed independently by
+    equipment-service and adaptive-pacing-service.
+
+defaultContentType: application/json
+
+servers:
+  kubernetes:
+    url: rabbitmq.pacerly.svc.cluster.local:5672
+    protocol: amqp
+    description: In-cluster RabbitMQ message broker
+
+channels:
+  pacerly.activities:
+    description: Topic exchange carrying workout lifecycle events.
+    publish:
+      summary: Published by activity-service when a run is logged or deleted
+      operationId: publishActivityEvent
+      message:
+        oneOf:
+          - $ref: '#/components/messages/ActivityCreated'
+          - $ref: '#/components/messages/ActivityDeleted'
+    subscribe:
+      summary: Consumed independently by equipment-service and adaptive-pacing-service
+      operationId: consumeActivityEvent
+      message:
+        oneOf:
+          - $ref: '#/components/messages/ActivityCreated'
+          - $ref: '#/components/messages/ActivityDeleted'
+
+components:
+  messages:
+    ActivityCreated:
+      name: activity.created
+      title: Activity Created Event
+      summary: Emitted when a user logs a new workout.
+      payload:
+        $ref: '#/components/schemas/ActivityEventPayload'
+    ActivityDeleted:
+      name: activity.deleted
+      title: Activity Deleted Event
+      summary: Emitted when a user deletes a workout so downstream shoe mileage and fatigue scores can be rolled back.
+      payload:
+        $ref: '#/components/schemas/ActivityEventPayload'
+
+  schemas:
+    ActivityEventPayload:
+      type: object
+      required:
+        - event_id
+        - routing_key
+        - activity_id
+        - user_id
+        - workout_type
+        - total_distance_km
+        - total_duration_sec
+        - timestamp
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          description: Unique outbox event identifier (outbox_events.event_id)
+        routing_key:
+          type: string
+          enum:
+            - activity.created
+            - activity.deleted
+          description: RabbitMQ routing key matching outbox_events.routing_key
+        activity_id:
+          type: string
+          format: uuid
+          description: Unique workout identifier used as idempotency key by consumers
+        user_id:
+          type: string
+          format: uuid
+          description: Keycloak subject UUID (sub) of the workout owner
+        shoe_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional assigned running shoe ID; falls back to the user's default shoe if omitted
+        workout_type:
+          type: string
+          enum:
+            - easy
+            - long
+            - tempo
+            - interval
+            - race
+        total_distance_km:
+          type: number
+          format: float
+          minimum: 0.01
+        total_duration_sec:
+          type: integer
+          minimum: 1
+        timestamp:
+          type: string
+          format: date-time
