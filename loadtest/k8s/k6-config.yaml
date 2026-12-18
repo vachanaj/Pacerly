@@ -1,0 +1,32 @@
+# Edit these values for your cluster, then:  kubectl apply -n <namespace> -f k8s/k6-config.yaml
+#
+# BASE_URL: where k6 reaches your API from inside the cluster. Going through
+# the Ingress is the most realistic (it includes the ingress controller):
+#   - public URL of your Ingress, e.g. https://pacerly.example.com
+#   - or the ingress controller Service, e.g.
+#     http://ingress-nginx-controller.ingress-nginx.svc.cluster.local
+#     (then set HOST_HEADER to the host in your Ingress rules)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: k6-config
+data:
+  BASE_URL: "https://group-4-m7011e-ltu.se"
+  HOST_HEADER: ""
+  KEYCLOAK_URL: "https://group-4-m7011e-ltu.se/auth"
+  KEYCLOAK_REALM: "pacerly"
+  KEYCLOAK_CLIENT_ID: "pacerly-frontend"
+  NUM_USERS: "50"
+  USER_PREFIX: "loadtest-user-"
+  THINK_MIN: "1"
+  THINK_MAX: "3"
+  INSECURE_TLS: "false"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: k6-secrets
+type: Opaque
+stringData:
+  USER_PASSWORD: "LoadTest123!"
+  # KEYCLOAK_CLIENT_SECRET: "only-if-your-client-is-confidential"
