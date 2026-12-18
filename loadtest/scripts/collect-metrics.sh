@@ -49,9 +49,10 @@ while true; do
   fi
 
   for P in ${POSTGRES_PODS:-}; do
-    kubectl exec -n "$NAMESPACE" "$P" -- psql -U "${POSTGRES_USER:-pacerly}" -d postgres -At -F, -c \
-      "select count(*) filter (where state='active'), count(*) filter (where state='idle'), count(*) from pg_stat_activity where backend_type='client backend'" 2>/dev/null \
-      | awk -v ts="$TS" -v pod="$P" 'NF { print ts "," pod "," $0 }' >> "$OUT/postgres.csv"
+    # The password comes from the container's own environment.
+    kubectl exec -i -n "$NAMESPACE" "$P" -- sh -c 'PGPASSWORD="${POSTGRES_PASSWORD:-$POSTGRESQL_PASSWORD}" psql -U "${POSTGRES_USER:-${POSTGRESQL_USERNAME:-postgres}}" -d postgres -At -F,' 2>/dev/null <<'SQL' | awk -v ts="$TS" -v pod="$P" 'NF { print ts "," pod "," $0 }' >> "$OUT/postgres.csv"
+select count(*) filter (where state='active'), count(*) filter (where state='idle'), count(*) from pg_stat_activity where backend_type='client backend';
+SQL
   done
 
   sleep "$INTERVAL"
