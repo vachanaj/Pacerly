@@ -6,7 +6,9 @@ metadata:
   labels:
     app: activity-service
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   selector:
     matchLabels:
       app: activity-service
