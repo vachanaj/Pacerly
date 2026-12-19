@@ -24,6 +24,9 @@ spec:
               containerPort: 5672
             - name: management
               containerPort: 15672
+          env:
+            - name: RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS
+              value: "+sbwt none +sbwtdcpu none +sbwtdio none"
           envFrom:
             - secretRef:
                 name: rabbitmq-secrets
@@ -38,14 +41,14 @@ spec:
             exec:
               command: ["rabbitmq-diagnostics", "-q", "check_running"]
             initialDelaySeconds: 10
-            periodSeconds: 10
+            periodSeconds: 30
             timeoutSeconds: 10
             failureThreshold: 6
           livenessProbe:
             exec:
               command: ["rabbitmq-diagnostics", "-q", "ping"]
             initialDelaySeconds: 30
-            periodSeconds: 15
+            periodSeconds: 30
             timeoutSeconds: 10
             failureThreshold: 5
           resources:
