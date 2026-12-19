@@ -4,6 +4,7 @@ postgresql:
     postgresPassword: "ChangeMeRootPostgres!"
     initdbArgs: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
 keycloak:
+  replicaCount: 2
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-keycloak
@@ -27,7 +28,7 @@ rabbitmq:
     username: "pacerly"
     password: "ChangeMeRabbit!"
 user-service:
-  replicaCount: 1
+  replicaCount: 2
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-user-service
@@ -41,7 +42,7 @@ user-service:
   ingress:
     enabled: false
 activity-service:
-  replicaCount: 1
+  replicaCount: 3
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-activity-service
@@ -55,12 +56,12 @@ activity-service:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 2
     maxReplicas: 4
     targetCPU: 350m
 equipment-service:
-  replicaCount: 1
+  replicaCount: 3
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
@@ -74,7 +75,7 @@ equipment-service:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
 adaptive-pacing-service:
-  replicaCount: 1
+  replicaCount: 3
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
@@ -96,6 +97,7 @@ adaptive-pacing-service:
   cors:
     origins: "https://group-4-m7011e-ltu.se,http://localhost:5173,http://127.0.0.1:5173"
 frontend:
+  replicaCount: 2
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-frontend
