@@ -139,7 +139,7 @@ kubectl top pods -n pacerly-app
 | Team Member | Primary Responsibilities & Deliverables |
 | :--- | :--- |
 | **Bach Chu** | Keycloak OIDC/PKCE authentication & RBAC (realm-pacerly.json, shared/auth.py), User Service (/user/me, GDPR export/erasure, admin directory), React Landing & Profile UI, frontend containerization & Helm integration. |
-| **Naquib** | *Fill your contribution* |
+| **Naquib** | Activity Service (`/activities` CRUD, outbox publishing), Equipment Service (`/shoes` CRUD, mileage consumer), RabbitMQ (`pacerly.events` exchange, `activity.logged` routing, retry & broker tuning), and React Log a Run UI. |
 | **Vachana** | *Fill your contribution* |
 ---
 
