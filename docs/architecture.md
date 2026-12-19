@@ -32,7 +32,7 @@ Decomposes Pacerly into its deployable containers, data stores, message broker, 
 flowchart TB
     User(["Authenticated Runner"])
 
-    subgraph K8s["Kubernetes Cluster (Pacerly Namespace)"]
+    subgraph K8s["Kubernetes Cluster (pacerly-app Namespace)"]
         Ingress["Traefik Ingress Controller<br/>[Container: Ingress]<br/>TLS termination (Let's Encrypt)<br/>& path-based routing"]
 
         Frontend["Single-Page Application<br/>[Container: React 18 + Vite]<br/>Dashboard, Shoe Rotation,<br/>Run Logger & Profile UI"]
@@ -47,7 +47,7 @@ flowchart TB
 
         PacingSvc["Adaptive Pacing Service<br/>[Container: Python / FastAPI]<br/>7-day volume, fatigue load & zones"]
 
-        RabbitMQ[("RabbitMQ<br/>[Container: Message Broker]<br/>Topic Exchange: pacerly.activities")]
+        RabbitMQ[("RabbitMQ<br/>[Container: Message Broker]<br/>Topic Exchange: pacerly.events")]
 
         UserDB[("PostgreSQL<br/>[Database: user_svc]")]
         ActivityDB[("PostgreSQL<br/>[Database: activity_svc]")]
@@ -59,21 +59,21 @@ flowchart TB
     Ingress -->|"/"| Frontend
     Ingress -->|"/auth/*"| Keycloak
     Ingress -->|"/api/users/*"| UserSvc
-    Ingress -->|"/api/activities/*"| ActivitySvc
-    Ingress -->|"/api/equipment/*"| EquipmentSvc
-    Ingress -->|"/api/pacing/*"| PacingSvc
+    Ingress -->|"/activities/*"| ActivitySvc
+    Ingress -->|"/shoes/*"| EquipmentSvc
+    Ingress -->|"/paces/*"| PacingSvc
 
     Frontend -->|"OIDC Auth Code + PKCE"| Keycloak
     Frontend -->|"JSON / REST + Bearer JWT"| Ingress
 
-    UserSvc -->|"SQLAlchemy (TCP 5432)"| UserDB
-    ActivitySvc -->|"SQLAlchemy + Outbox TX"| ActivityDB
-    EquipmentSvc -->|"SQLAlchemy (TCP 5432)"| EquipmentDB
-    PacingSvc -->|"SQLAlchemy (TCP 5432)"| PacingDB
+    UserSvc -->|"asyncpg (TCP 5432)"| UserDB
+    ActivitySvc -->|"asyncpg + Outbox TX"| ActivityDB
+    EquipmentSvc -->|"asyncpg (TCP 5432)"| EquipmentDB
+    PacingSvc -->|"asyncpg (TCP 5432)"| PacingDB
 
-    ActivitySvc -->|"AMQP Publish<br/>(activity.created / deleted)"| RabbitMQ
-    RabbitMQ -->|"AMQP Subscribe<br/>(equipment.queue)"| EquipmentSvc
-    RabbitMQ -->|"AMQP Subscribe<br/>(pacing.queue)"| PacingSvc
+    ActivitySvc -->|"AMQP Publish<br/>(activity.logged)"| RabbitMQ
+    RabbitMQ -->|"AMQP Subscribe<br/>(equipment.activity_logged)"| EquipmentSvc
+    RabbitMQ -->|"AMQP Subscribe<br/>(adaptive-pacing.activity_logged)"| PacingSvc
 ```
 
 ---
@@ -94,20 +94,21 @@ sequenceDiagram
     participant PaceWorker as Adaptive Pacing Consumer
 
     Runner->>SPA: Submit "Log a run" (distance, duration, shoe_id)
-    SPA->>ActAPI: POST /api/activities (Authorization: Bearer JWT)
+    SPA->>ActAPI: POST /activities (Authorization: Bearer JWT)
     ActAPI->>ActAPI: Validate JWT signature & Pydantic schema
     ActAPI->>ActDB: BEGIN TRANSACTION
     ActAPI->>ActDB: INSERT INTO activities (...)
-    ActAPI->>ActDB: INSERT INTO outbox_events (activity.created)
+    ActAPI->>ActDB: INSERT INTO outbox_events (activity.logged)
     ActAPI->>ActDB: COMMIT
-    ActAPI->>MQ: Publish activity.created JSON event
+    ActAPI->>MQ: Publish activity.logged JSON event
+    ActAPI->>ActDB: UPDATE outbox_events SET published = TRUE
     ActAPI-->>SPA: 201 Created (Immediate response)
 
     par Independent Downstream Consumers
-        MQ->>EqWorker: Deliver activity.created
-        EqWorker->>EqWorker: Check activity_id idempotency & add delta_km to shoe
+        MQ->>EqWorker: Deliver activity.logged
+        EqWorker->>EqWorker: Insert shoe_mileage_logs (ON CONFLICT DO NOTHING) & add total_distance_km to shoe
     and
-        MQ->>PaceWorker: Deliver activity.created
-        PaceWorker->>PaceWorker: Recalculate 7-day volume, fatigue_load & 4 pace zones
+        MQ->>PaceWorker: Deliver activity.logged
+        PaceWorker->>PaceWorker: Insert fatigue_activity_ledger (ON CONFLICT DO NOTHING), recalculate 7-day volume, fatigue score & 4 pace zones
     end
 ```

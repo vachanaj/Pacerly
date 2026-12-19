@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from contextlib import asynccontextmanager
@@ -7,10 +8,17 @@ from uuid import UUID
 
 import aio_pika
 import asyncpg
-from fastapi import Depends, FastAPI, HTTPException  # <-- JWT: added Depends, removed Header
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+)  # <-- JWT: added Depends, removed Header
 from pydantic import BaseModel, Field
 
-from shared.auth import AuthenticatedUser, get_current_user  # <-- JWT: import Keycloak auth
+from shared.auth import (
+    AuthenticatedUser,
+    get_current_user,
+)  # <-- JWT: import Keycloak auth
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -27,6 +35,7 @@ db_pool: asyncpg.Pool | None = None
 rmq_connection: aio_pika.abc.AbstractRobustConnection | None = None
 rmq_channel: aio_pika.abc.AbstractChannel | None = None
 rmq_exchange: aio_pika.abc.AbstractExchange | None = None
+
 
 class SplitCreate(BaseModel):
     split_number: int = Field(..., ge=1, json_schema_extra={"example": 1})
@@ -54,14 +63,40 @@ class ActivityCreate(BaseModel):
 async def lifespan(app: FastAPI):
     global db_pool, rmq_connection, rmq_channel, rmq_exchange
     db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10)
-    rmq_connection = await aio_pika.connect_robust(RABBITMQ_URL)
-    rmq_channel = await rmq_connection.channel()
-    rmq_exchange = await rmq_channel.declare_exchange(
-        EXCHANGE_NAME, aio_pika.ExchangeType.TOPIC, durable=True
-    )
-    yield
-    await rmq_connection.close()
-    await db_pool.close()
+    try:
+        while True:
+            try:
+                rmq_connection = await aio_pika.connect_robust(RABBITMQ_URL)
+                rmq_channel = await rmq_connection.channel()
+                rmq_exchange = await rmq_channel.declare_exchange(
+                    EXCHANGE_NAME, aio_pika.ExchangeType.TOPIC, durable=True
+                )
+                print(
+                    f"Connected to RabbitMQ; ready to publish to '{EXCHANGE_NAME}'",
+                    flush=True,
+                )
+                break
+            except Exception as exc:
+                if rmq_connection is not None and not rmq_connection.is_closed:
+                    try:
+                        await rmq_connection.close()
+                    except Exception:
+                        pass
+                rmq_connection = None
+                rmq_channel = None
+                rmq_exchange = None
+                print(f"RabbitMQ not ready ({exc}), retrying in 5s", flush=True)
+                await asyncio.sleep(5)
+
+        yield
+    finally:
+        if rmq_connection is not None and not rmq_connection.is_closed:
+            try:
+                await rmq_connection.close()
+            except Exception:
+                pass
+        if db_pool is not None:
+            await db_pool.close()
 
 
 app = FastAPI(
