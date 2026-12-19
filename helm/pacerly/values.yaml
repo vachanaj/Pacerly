@@ -7,7 +7,7 @@ keycloak:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-keycloak
-    tag: "bc17a6a364b330dbbb7f7b28984220013083b08d"
+    tag: "803d32a93ae72fb30cfb0af5ffef4f8d9f183aeb"
     pullPolicy: IfNotPresent
   keycloak:
     hostname: "group-4-m7011e-ltu.se"
@@ -31,7 +31,7 @@ user-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-user-service
-    tag: "bc17a6a364b330dbbb7f7b28984220013083b08d"
+    tag: "803d32a93ae72fb30cfb0af5ffef4f8d9f183aeb"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql+asyncpg://user_svc:ChangeMeUserDb!@postgresql.pacerly-app.svc.cluster.local:5432/user_db"
@@ -45,7 +45,7 @@ activity-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-activity-service
-    tag: "bc17a6a364b330dbbb7f7b28984220013083b08d"
+    tag: "803d32a93ae72fb30cfb0af5ffef4f8d9f183aeb"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://activity_svc:ChangeMeActivityDb!@postgresql.pacerly-app.svc.cluster.local:5432/activities_db"
@@ -64,7 +64,7 @@ equipment-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
-    tag: "bc17a6a364b330dbbb7f7b28984220013083b08d"
+    tag: "803d32a93ae72fb30cfb0af5ffef4f8d9f183aeb"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://equipment_svc:ChangeMeEquipmentDb!@postgresql.pacerly-app.svc.cluster.local:5432/equipment_db"
@@ -78,7 +78,7 @@ adaptive-pacing-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
-    tag: "bc17a6a364b330dbbb7f7b28984220013083b08d"
+    tag: "803d32a93ae72fb30cfb0af5ffef4f8d9f183aeb"
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -99,5 +99,5 @@ frontend:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-frontend
-    tag: "bc17a6a364b330dbbb7f7b28984220013083b08d"
+    tag: "803d32a93ae72fb30cfb0af5ffef4f8d9f183aeb"
     pullPolicy: IfNotPresent
