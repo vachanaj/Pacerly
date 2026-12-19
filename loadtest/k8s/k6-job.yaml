@@ -1,0 +1,57 @@
+# Runs the k6 load test inside the cluster.
+# Normally applied by scripts/run-in-cluster.sh, which fills in ${SCENARIO},
+# ${SCALE} and ${JOB_NAME} and creates the ConfigMap with the scripts.
+#
+# Running in-cluster avoids your laptop's network/CPU becoming the bottleneck.
+# Still, give the load generator its own node if you can, or at least watch
+# that the k6 pod itself is not CPU-throttled (see README).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB_NAME}
+  labels:
+    app: k6-load-test
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: k6-load-test
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:1.0.0
+          args: ["run", "/scripts/main.js"]
+          workingDir: /tmp
+          env:
+            - name: SCENARIO
+              value: "${SCENARIO}"
+            - name: SCALE
+              value: "${SCALE}"
+            - name: SUMMARY_FILE
+              value: /tmp/summary.json
+            - name: K6_NO_USAGE_REPORT
+              value: "true"
+          envFrom:
+            # BASE_URL, KEYCLOAK_URL, KEYCLOAK_REALM, KEYCLOAK_CLIENT_ID, NUM_USERS, ...
+            - configMapRef:
+                name: k6-config
+            # USER_PASSWORD (and KEYCLOAK_CLIENT_SECRET if your client is confidential)
+            - secretRef:
+                name: k6-secrets
+          resources:
+            requests:
+              cpu: "1"
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: k6-scripts

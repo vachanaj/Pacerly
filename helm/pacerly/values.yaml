@@ -54,6 +54,11 @@ activity-service:
   keycloak:
     issuerUrl: "https://group-4-m7011e-ltu.se/auth/realms/pacerly"
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPU: 350m
 equipment-service:
   replicaCount: 1
   namespace: pacerly-app

@@ -30,3 +30,8 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPU: 350m
