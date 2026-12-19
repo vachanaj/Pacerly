@@ -1,4 +1,4 @@
-replicaCount: 1
+replicaCount: 2
 namespace: pacerly-app
 image:
   repository: ghcr.io/your-org/pacerly-keycloak

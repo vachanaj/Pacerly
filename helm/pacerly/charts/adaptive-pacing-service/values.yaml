@@ -1,4 +1,4 @@
-replicaCount: 1
+replicaCount: 3
 namespace: pacerly-app
 image:
   repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
