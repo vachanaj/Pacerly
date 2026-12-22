@@ -24,7 +24,7 @@ RABBITMQ_URL = os.getenv(
 DEFAULT_BASELINE_PACE_SEC = int(os.getenv("DEFAULT_BASELINE_PACE_SEC", "330"))
 
 EXCHANGE_NAME = os.getenv("RABBITMQ_EXCHANGE", "pacerly.events")
-QUEUE_NAME = os.getenv("RABBITMQ_QUEUE", "adaptive-pacing.activity.logged")
+QUEUE_NAME = os.getenv("RABBITMQ_QUEUE", "adaptive-pacing.activity_logged")
 ROUTING_KEY = os.getenv("RABBITMQ_ROUTING_KEY", "activity.logged")
 
 CORS_ORIGINS = [
@@ -209,23 +209,38 @@ async def handle_activity_logged(message: aio_pika.IncomingMessage) -> None:
 
 
 async def consume_events() -> None:
-    connection = await aio_pika.connect_robust(RABBITMQ_URL)
-    channel = await connection.channel()
-    await channel.set_qos(prefetch_count=10)
-
-    exchange = await channel.declare_exchange(
-        EXCHANGE_NAME, aio_pika.ExchangeType.TOPIC, durable=True
-    )
-    queue = await channel.declare_queue(QUEUE_NAME, durable=True)
-    await queue.bind(exchange, routing_key=ROUTING_KEY)
-    await queue.consume(handle_activity_logged)
-
     try:
-        await asyncio.Future()
+        while True:
+            connection = None
+            try:
+                connection = await aio_pika.connect_robust(RABBITMQ_URL)
+                channel = await connection.channel()
+                await channel.set_qos(prefetch_count=10)
+
+                exchange = await channel.declare_exchange(
+                    EXCHANGE_NAME, aio_pika.ExchangeType.TOPIC, durable=True
+                )
+                queue = await channel.declare_queue(QUEUE_NAME, durable=True)
+                await queue.bind(exchange, routing_key=ROUTING_KEY)
+                await queue.consume(handle_activity_logged)
+
+                print(
+                    f"Connected to RabbitMQ; consuming '{QUEUE_NAME}' "
+                    f"(exchange='{EXCHANGE_NAME}', routing_key='{ROUTING_KEY}')",
+                    flush=True,
+                )
+                await asyncio.Future()
+            except Exception as exc:
+                print(f"RabbitMQ not ready ({exc}), retrying in 5s", flush=True)
+            finally:
+                if connection is not None and not connection.is_closed:
+                    try:
+                        await connection.close()
+                    except Exception:
+                        pass
+            await asyncio.sleep(5)
     except asyncio.CancelledError:
-        pass
-    finally:
-        await connection.close()
+        return
 
 
 @asynccontextmanager
