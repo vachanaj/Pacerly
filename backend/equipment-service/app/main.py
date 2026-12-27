@@ -32,6 +32,8 @@ EXCHANGE_NAME = "pacerly.events"
 QUEUE_NAME = "equipment.activity_logged"
 ROUTING_KEY = "activity.logged"
 
+DB_POOL_MAX = int(os.getenv("DB_POOL_MAX", "5"))
+
 db_pool: asyncpg.Pool | None = None
 
 
@@ -123,7 +125,7 @@ async def consume_events() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global db_pool
-    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10)
+    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=DB_POOL_MAX)
     consumer_task = asyncio.create_task(consume_events())
     yield
     consumer_task.cancel()

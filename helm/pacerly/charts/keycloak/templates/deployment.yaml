@@ -33,6 +33,8 @@ spec:
               value: "postgres"
             - name: KC_DB_URL
               value: "jdbc:postgresql://{{ .Values.database.host }}:{{ .Values.database.port }}/{{ .Values.database.name }}"
+            - name: KC_DB_POOL_MAX_SIZE
+              value: "10"
             - name: KC_HTTP_ENABLED
               value: "true"
             - name: KC_HTTP_RELATIVE_PATH

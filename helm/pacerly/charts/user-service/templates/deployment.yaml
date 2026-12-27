@@ -27,6 +27,8 @@ spec:
               value: {{ .Values.keycloak.issuerUrl | quote }}
             - name: KEYCLOAK_INTERNAL_JWKS_URL
               value: {{ .Values.keycloak.internalJwksUrl | quote }}
+            - name: DB_POOL_MAX
+              value: {{ .Values.dbPoolMax | quote }}
           envFrom:
             - secretRef:
                 name: user-service-secrets

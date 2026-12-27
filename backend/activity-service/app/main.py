@@ -31,6 +31,8 @@ RABBITMQ_URL = os.getenv(
 EXCHANGE_NAME = "pacerly.events"
 ROUTING_KEY = "activity.logged"
 
+DB_POOL_MAX = int(os.getenv("DB_POOL_MAX", "5"))
+
 db_pool: asyncpg.Pool | None = None
 rmq_connection: aio_pika.abc.AbstractRobustConnection | None = None
 rmq_channel: aio_pika.abc.AbstractChannel | None = None
@@ -62,7 +64,7 @@ class ActivityCreate(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global db_pool, rmq_connection, rmq_channel, rmq_exchange
-    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10)
+    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=DB_POOL_MAX)
     try:
         while True:
             try:

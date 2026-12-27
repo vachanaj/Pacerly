@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS activity_splits (
     elevation_gain_m NUMERIC(8, 2) DEFAULT 0
 );
 
+CREATE INDEX IF NOT EXISTS idx_activities_user_started ON activities (user_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_splits_activity ON activity_splits (activity_id);
+
 CREATE TABLE IF NOT EXISTS outbox_events (
     event_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     aggregate_id UUID NOT NULL,
