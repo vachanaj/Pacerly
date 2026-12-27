@@ -8,7 +8,7 @@ keycloak:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-keycloak
-    tag: "7152e9d3a3604f3e5b2d7250604a707e94ee109b"
+    tag: "34e9f88f97ac53025f517cf91cfca15cbfa9c51a"
     pullPolicy: IfNotPresent
   keycloak:
     hostname: "group-4-m7011e-ltu.se"
@@ -33,7 +33,7 @@ user-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-user-service
-    tag: "7152e9d3a3604f3e5b2d7250604a707e94ee109b"
+    tag: "34e9f88f97ac53025f517cf91cfca15cbfa9c51a"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql+asyncpg://user_svc:ChangeMeUserDb!@postgresql.pacerly-app.svc.cluster.local:5432/user_db"
@@ -48,7 +48,7 @@ activity-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-activity-service
-    tag: "7152e9d3a3604f3e5b2d7250604a707e94ee109b"
+    tag: "34e9f88f97ac53025f517cf91cfca15cbfa9c51a"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://activity_svc:ChangeMeActivityDb!@postgresql.pacerly-app.svc.cluster.local:5432/activities_db"
@@ -68,7 +68,7 @@ equipment-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
-    tag: "7152e9d3a3604f3e5b2d7250604a707e94ee109b"
+    tag: "34e9f88f97ac53025f517cf91cfca15cbfa9c51a"
     pullPolicy: IfNotPresent
   database:
     url: "postgresql://equipment_svc:ChangeMeEquipmentDb!@postgresql.pacerly-app.svc.cluster.local:5432/equipment_db"
@@ -83,7 +83,7 @@ adaptive-pacing-service:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service
-    tag: "7152e9d3a3604f3e5b2d7250604a707e94ee109b"
+    tag: "34e9f88f97ac53025f517cf91cfca15cbfa9c51a"
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -105,5 +105,5 @@ frontend:
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-frontend
-    tag: "7152e9d3a3604f3e5b2d7250604a707e94ee109b"
+    tag: "34e9f88f97ac53025f517cf91cfca15cbfa9c51a"
     pullPolicy: IfNotPresent
