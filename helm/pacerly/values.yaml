@@ -29,6 +29,7 @@ rabbitmq:
     password: "ChangeMeRabbit!"
 user-service:
   replicaCount: 2
+  dbPoolMax: 5
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-user-service
@@ -43,6 +44,7 @@ user-service:
     enabled: false
 activity-service:
   replicaCount: 3
+  dbPoolMax: 8
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-activity-service
@@ -62,6 +64,7 @@ activity-service:
     targetCPU: 350m
 equipment-service:
   replicaCount: 3
+  dbPoolMax: 5
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-equipment-service
@@ -76,6 +79,7 @@ equipment-service:
     internalJwksUrl: "http://keycloak.pacerly-app.svc.cluster.local:8080/auth/realms/pacerly/protocol/openid-connect/certs"
 adaptive-pacing-service:
   replicaCount: 3
+  dbPoolMax: 5
   namespace: pacerly-app
   image:
     repository: ghcr.io/vachanaj/pacerly-adaptive-pacing-service

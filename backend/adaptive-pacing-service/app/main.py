@@ -27,6 +27,8 @@ EXCHANGE_NAME = os.getenv("RABBITMQ_EXCHANGE", "pacerly.events")
 QUEUE_NAME = os.getenv("RABBITMQ_QUEUE", "adaptive-pacing.activity_logged")
 ROUTING_KEY = os.getenv("RABBITMQ_ROUTING_KEY", "activity.logged")
 
+DB_POOL_MAX = int(os.getenv("DB_POOL_MAX", "5"))
+
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -246,7 +248,7 @@ async def consume_events() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global db_pool
-    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=2, max_size=10)
+    db_pool = await asyncpg.create_pool(DATABASE_URL, min_size=1, max_size=DB_POOL_MAX)
     consumer_task = asyncio.create_task(consume_events())
     yield
     consumer_task.cancel()
