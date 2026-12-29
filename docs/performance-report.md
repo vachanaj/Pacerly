@@ -136,7 +136,7 @@ For the final configuration, two more measurements were recorded:
 | POST /paces/recalculate | 44 | 232 | 419 | 0% |
 | **All API** | | **354** | **759** | **0%** |
 
-*`results/load-20261218-225252`, ms. Throughput 30.7 req/s.*
+*Run `load-20261218-225252`, ms. Throughput 30.7 req/s.*
 
 **All SLOs are met at 50 users.** `POST /activities` is the most expensive request, because it does several writes in sequence:
 - one INSERT per split
@@ -146,7 +146,7 @@ For the final configuration, two more measurements were recorded:
 
 ### 5.2 Stress test (up to 400 VUs)
 
-`results/stress-20261218-235247`: 89,360 requests, **87.5 req/s**, errors 0.00%, **p95 5080 ms, p99 10203 ms**. The SLOs fail.
+Run `stress-20261218-235247`: 89,360 requests, **87.5 req/s**, errors 0.00%, **p95 5080 ms, p99 10203 ms**. The SLOs fail.
 
 | Endpoint | Service | p50 | p95 | p99 |
 |---|---|---|---|---|
@@ -217,7 +217,7 @@ The indexes are defined in the activities `schema.sql` and were applied once to 
 
 ### 7.1 Load test (50 VUs): all SLOs met
 
-`results/load-20261228-133800`: 15,116 requests, **31.4 req/s**, 0% errors, **p95 276 ms, p99 525 ms**.
+Run `load-20261228-133800`: 15,116 requests, **31.4 req/s**, 0% errors, **p95 276 ms, p99 525 ms**.
 
 | Endpoint | Original p50 / p95 | **Final p50 / p95** | Final p99 |
 |---|---|---|---|
@@ -234,7 +234,7 @@ The indexes are defined in the activities `schema.sql` and were applied once to 
 
 ### 7.2 Stress test (up to 400 VUs)
 
-`results/stress-20261228-135036`: 144,274 requests, **141.3 req/s**, errors 0.0007% (1 request), **p95 712 ms, p99 1381 ms**. p99 meets its SLO; p95 is still above 500 ms.
+Run `stress-20261228-135036`: 144,274 requests, **141.3 req/s**, errors 0.0007% (1 request), **p95 712 ms, p99 1381 ms**. p99 meets its SLO; p95 is still above 500 ms.
 
 | Metric | Original | **Final** | Change |
 |---|---|---|---|
@@ -368,11 +368,13 @@ vmstat 5 > loadtest/results/vmstat-stress.txt &
 kill %1 %2
 ```
 
-## Appendix B – Result folders
+## Appendix B – Test runs
 
-| Run | Folder | Key numbers |
+The raw output of each run (k6 output, `summary.json`, CSV samples) was saved on the test VM under `loadtest/results/<run>/`. That folder is git-ignored, so it isn't in the repository. The charts used in this report were copied to `docs/performance/`.
+
+| Run | Run ID | Key numbers |
 |---|---|---|
-| Original – load | `results/load-20261218-225252` | 30.7 req/s, p95 354 ms, p99 759 ms |
-| Original – stress | `results/stress-20261218-235247` | 87.5 req/s, p95 5080 ms, p99 10203 ms |
-| Final – load | `results/load-20261228-133800` | 31.4 req/s, p95 276 ms, p99 525 ms |
-| Final – stress | `results/stress-20261228-135036` | 141.3 req/s, p95 712 ms, p99 1381 ms |
+| Original – load | `load-20261218-225252` | 30.7 req/s, p95 354 ms, p99 759 ms |
+| Original – stress | `stress-20261218-235247` | 87.5 req/s, p95 5080 ms, p99 10203 ms |
+| Final – load | `load-20261228-133800` | 31.4 req/s, p95 276 ms, p99 525 ms |
+| Final – stress | `stress-20261228-135036` | 141.3 req/s, p95 712 ms, p99 1381 ms |
