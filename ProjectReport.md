@@ -88,43 +88,58 @@ Deployment health on `https://group-4-m7011e-ltu.se` was verified across GitOps 
 
 ---
 
+
 ### 3. Load Testing & Bottleneck Analysis (`REQ17` & `REQ18`)
-*To be continued*
-* **Traffic-Generation Tool & Script:** `[Link to load-tests/pacerly-load-test.js (k6) or load-tests/locustfile.py]`
-* **Test Environment:**
-  * **Target:** `https://group-4-m7011e-ltu.se` (Kubernetes namespace `pacerly-app`, 1 replica per microservice, PostgreSQL StatefulSet, RabbitMQ broker).
-  * **Client Runner:** `[Specify VM / local WSL specs and network location]`.
-* **Workload Profile:**
-  * `[Describe virtual users (VUs), ramp-up duration, steady-state duration, and endpoint mix—e.g., 50 concurrent VUs over 3 minutes executing GET /user/me (40%), GET /shoes (25%), GET /paces (20%), and POST /activities (15%)]`.
+Full analysis: [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md).
+
+* **Tool (`REQ18`):** [k6](https://k6.io) scripts in [`loadtest/`](loadtest/). [`main.js`](loadtest/k6/main.js) simulates runners who log in via Keycloak and use all services; [`run-in-cluster.sh`](loadtest/scripts/run-in-cluster.sh) runs it as a Kubernetes Job and records pod CPU/memory, PostgreSQL connections and RabbitMQ queue depth.
+* **Environment:** `https://group-4-m7011e-ltu.se`, single-node k3s VM (4 vCPU, 7.7 GiB RAM), one shared PostgreSQL and one RabbitMQ. k6 runs in the same cluster.
+* **Workload:** 50 test users with 1–3 s think time, read-heavy mix (dashboard, viewing runs, logging runs, shoes, paces, profile). The mix and intensity are assumptions, deliberately more write-heavy than real use.
+  * **load:** 50 VUs for 8 min
+  * **stress:** 50 → 400 VUs in steps over 17 min
+  * **SLOs:** p95 < 500 ms, p99 < 1500 ms, errors < 1%
+* **Configurations:** **original** (1 replica per service) and **final** (2–3 replicas, two database indexes, a connection limit per pod, RabbitMQ tuning).
 
 #### Benchmark Results
+**Load test (50 VUs), final configuration:**
+
 | Endpoint / Scenario | Requests | Throughput (req/s) | p50 Latency (ms) | p95 Latency (ms) | p99 Latency (ms) | Error Rate (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `GET /user/me` | `[N]` | `[X.X]` | `[XX]` | `[XX]` | `[XX]` | `[0.0%]` |
-| `POST /activities` (+ RabbitMQ publish) | `[N]` | `[X.X]` | `[XX]` | `[XX]` | `[XX]` | `[0.0%]` |
-| `GET /shoes` | `[N]` | `[X.X]` | `[XX]` | `[XX]` | `[XX]` | `[0.0%]` |
-| `GET /paces` | `[N]` | `[X.X]` | `[XX]` | `[XX]` | `[XX]` | `[0.0%]` |
-| **Overall System** | **`[Total]`** | **`[X.X]`** | **`[XX]`** | **`[XX]`** | **`[XX]`** | **`[0.0%]`** |
+| `GET /user/me` | 627 | 1.3 | 13 | 32 | 104 | 0.0% |
+| `POST /activities` (+ RabbitMQ publish) | 2,220 | 4.6 | 201 | 572 | 770 | 0.0% |
+| `GET /shoes` | 804 | 1.7 | 8 | 14 | 24 | 0.0% |
+| `GET /paces` | 4,973 | 10.3 | 8 | 14 | 22 | 0.0% |
+| **Overall System** | **15,116** | **31.4** | — | **276** | **525** | **0.0%** |
+
+**Original vs final:**
+
+| | Original | Final |
+| :--- | :---: | :---: |
+| Load (50 VUs): p95 / p99 | 354 / 759 ms | **276 / 525 ms** |
+| Stress (400 VUs): throughput | 87.5 req/s | **141.3 req/s** (+62%) |
+| Stress (400 VUs): p95 / p99 | 5080 / 10203 ms | **712 / 1381 ms** (−86%) |
+| Stress (400 VUs): errors | 0% | ≈ 0% |
 
 #### Bottleneck Identification
-* **CPU / Memory Observation (`kubectl top pods -n pacerly-app`):** `[Record peak CPU/RAM usage—e.g., Keycloak JVM and PostgreSQL shared connections vs. FastAPI worker pods]`.
-* **Primary Bottleneck & Mitigation:** `[Explain observed bottleneck—e.g., synchronous JWT JWKS verification or single-replica FastAPI worker saturation under burst POST /activities traffic—and how JWKS key caching, asyncpg connection pooling, and horizontal pod scaling mitigate it]`.
+* **Original: `activity-service` CPU.** The single pod sat at its 500m CPU limit, and only activity endpoints slowed down (p95 5–10 s). **Mitigation:** 3 replicas. RabbitMQ's idle CPU was also reduced by disabling Erlang busy-waiting.
+* **Shared PostgreSQL.** More replicas mean more connections and queries on one database. **Mitigation:**
+  * a connection limit per pod (at most 84 of PostgreSQL's 97 usable connections; the measured peak was 69)
+  * indexes on `activities (user_id, started_at)` and `activity_splits (activity_id)`, which replaced full-table scans of up to 520k rows
+* **Remaining: commits waiting for the VM disk.** 85% of PostgreSQL's wait time is spent flushing the write-ahead log, on a node at 100% CPU. It mainly affects `POST /activities` (p95 1.5 s at 400 VUs). **Next steps:** faster storage, or a separate database node.
+* **Bug found:** after a restart, two RabbitMQ consumers silently never reconnected. Fixed with a retry loop.
 
 #### Reproduction Instructions
+Quick start below; paths are relative to the repository root. The full procedure used for the results, including the data reset before each run and the extra measurements (`vmstat`, `pg-waits.sh`), is in [Appendix A of `docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md#appendix-a--reproducing-the-tests).
 ```bash
-# 1. Obtain a test runner JWT from Keycloak
-export ACCESS_TOKEN=$(curl -s -X POST "https://group-4-m7011e-ltu.se/auth/realms/pacerly/protocol/openid-connect/token" \
-  -d "client_id=pacerly-frontend" \
-  -d "grant_type=password" \
-  -d "username=<TEST_USER>" \
-  -d "password=<TEST_PASSWORD>" | jq -r '.access_token')
+# [Laptop, with k6 or Docker] create the 50 test users (re-run with -e ACTION=delete first to reset them)
+k6 run -e KEYCLOAK_URL=https://group-4-m7011e-ltu.se/auth -e KEYCLOAK_REALM=pacerly \
+       -e KEYCLOAK_ADMIN_USER=<admin> -e KEYCLOAK_ADMIN_PASSWORD=<password> loadtest/k6/seed-users.js
 
-# 2. Run the load test script against the live deployment
-k6 run -e BASE_URL=https://group-4-m7011e-ltu.se -e TOKEN="$ACCESS_TOKEN" load-tests/pacerly-load-test.js
-# (Or if using Locust: locust -f load-tests/locustfile.py --host=https://group-4-m7011e-ltu.se)
-
-# 3. Monitor pod resource utilization during the test
-kubectl top pods -n pacerly-app
+# [Cluster VM, with kubectl] configure and run a test (load or stress)
+kubectl apply -n pacerly-app -f loadtest/k8s/k6-config.yaml
+export NAMESPACE=pacerly-app POSTGRES_PODS=postgresql-0
+export RABBITMQ_POD=$(kubectl get pods -n pacerly-app -o name | grep rabbitmq | cut -d/ -f2)
+./loadtest/scripts/run-in-cluster.sh stress     # results in loadtest/results/stress-<timestamp>/
 ```
 
 ---
@@ -140,7 +155,7 @@ kubectl top pods -n pacerly-app
 | :--- | :--- |
 | **Bach Chu** | Keycloak OIDC/PKCE authentication & RBAC (realm-pacerly.json, shared/auth.py), User Service (/user/me, GDPR export/erasure, admin directory), React Landing & Profile UI, frontend containerization & Helm integration. |
 | **Naquib** | Activity Service (`/activities` CRUD, outbox publishing), Equipment Service (`/shoes` CRUD, mileage consumer), RabbitMQ (`pacerly.events` exchange, `activity.logged` routing, retry & broker tuning), and React Log a Run UI. |
-| **Vachana** | *Fill your contribution* |
+| **Vachana** | Adaptive Pacing Service (`/paces`: 7-day fatigue model, zone pace targets, `activity.logged` consumer) and its Helm subchart (`helm/pacerly/charts/adaptive-pacing-service`), React Dashboard UI (shoe rotation & adaptive paces), CI/CD pipeline (`.github/workflows/ci.yml`, Argo CD `helm/argocd/pacerly-app.yaml`), database schema design (`databases/`, `docs/database.md`), and performance testing (k6 load generator in `loadtest/`, load/stress analysis in `docs/PERFORMANCE_REPORT.md`, database indexes and connection-pool budget). |
 ---
 
 ## Grade 4 - Advanced feature and engineering quality
@@ -172,8 +187,8 @@ Not included in this submission
 | **REQ14** | System must implement loosely coupled architecture where individual microservices can be updated and restarted separately, e.g., implement an event-driven architecture using message queues (RabbitMQ, Kafka) for intra-communication between microservices | **RabbitMQ Event-Driven Architecture:** Deployed via `helm/pacerly/charts/rabbitmq/`. `activity-service` persists `activity.logged` events in `outbox_events` and publishes them to topic exchange `pacerly.events` (routing key `activity.logged`). `equipment-service` and `adaptive-pacing-service` consume from independent durable queues with idempotency ledgers (`shoe_mileage_logs`, `fatigue_activity_ledger`), ensuring zero lost or duplicate updates across service restarts. |
 | **REQ15** | System must include comprehensive API documentation using OpenAPI, Swagger, or AsyncAPI specifications | **OpenAPI & AsyncAPI Specs:**<br>• **OpenAPI / Swagger UI:** Automatically served by FastAPI at `/user/docs`, `/activities/docs`, `/shoes/docs`, and `/paces/docs` (with JSON schemas at `.../openapi.json`).<br>• **AsyncAPI 2.6:** Machine-readable RabbitMQ event contract in `docs/asyncapi.yaml` and human-readable reference in `docs/api-and-events.md`. |
 | **REQ16** | Project must include comprehensive architecture diagram using C4 model or equivalent architectural documentation, and documentation in GitHub repository | **Architecture Documentation:** Documented in `docs/architecture.md` and `README.md`, detailing C4 context, container diagrams, Kubernetes Ingress routing, database isolation, and synchronous vs. asynchronous communication flows. |
-| **REQ17** | `[ ]` | Project must include performance analysis with load testing results and bottleneck identification | **Pending Evidence:** Add `docs/performance-analysis.md` containing benchmark results (throughput req/s, `p50`/`p95`/`p99` latency, error rate) and Kubernetes pod CPU/memory bottleneck measurements (`kubectl top pods -n pacerly-app`) from executing the `REQ18` load test against `https://group-4-m7011e-ltu.se`. |
-| **REQ18** | `[ ]` | Project must include implemented script or tool that generates traffic to simulate system load | **Pending Evidence:** Add traffic generation script under `load-tests/` (e.g., `load-tests/pacerly-load-test.js` in k6 or `load-tests/locustfile.py` in Locust) simulating concurrent Keycloak authentication, `GET /user/me`, `POST /activities`, `GET /shoes`, and `GET /paces`. |
+| **REQ17** | Project must include performance analysis with load testing results and bottleneck identification | **Performance analysis:** [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md) and *Core verification §3*. Load (50 VUs) and stress (up to 400 VUs) tests on the original and final configuration. The bottlenecks found were the `activity-service` CPU limit, then the shared PostgreSQL (connections and missing indexes), and finally disk commit latency. The final configuration has +62% throughput and −86% p95/p99 under stress. |
+| **REQ18** | Project must include implemented script or tool that generates traffic to simulate system load | **k6 traffic generator** in [`loadtest/`](loadtest/): `k6/main.js` simulates authenticated runners across all services; `k6/seed-users.js` creates the test users; `scripts/run-in-cluster.sh` runs the test as a Kubernetes Job and collects metrics. |
 | **REQ19** | System must implement secure authentication using JWT or OAuth 2.0 based on Keycloak | **Keycloak OIDC & JWKS Validation:** `backend/keycloak/realm-pacerly.json` defines the `pacerly` realm and public PKCE client `pacerly-frontend`. `frontend/src/auth.jsx` manages Authorization Code + PKCE (`S256`) login and token refresh; `backend/shared/auth.py` validates `RS256` JWT signatures against Keycloak's internal JWKS endpoint (`.../protocol/openid-connect/certs`). |
 | **REQ20** | System must provide authorization mechanisms to restrict access to sensitive data and operations based on user roles | **RBAC & Ownership Enforcement:** `realm-pacerly.json` defines realm roles `runner` (default) and `admin`. `require_role("admin")` in `backend/shared/auth.py` protects `GET /user/admin/profiles` (`403 Forbidden` for regular runners), while all `/user/me`, `/activities`, `/shoes`, and `/paces` endpoints filter queries strictly by JWT `sub` (`current_user.user_id`). |
 | **REQ21** | Project must include documented protection against SQL injection and XSS attacks | **SQLi & XSS Protections (`docs/security-and-certificates.md`):**<br>• **SQL Injection:** Parameterized SQLAlchemy ORM queries and `asyncpg` positional bind parameters (`$1, $2`), plus Pydantic type/range validation on all request payloads.<br>• **XSS:** Automatic JSX output escaping in React (`frontend/src/`), `sessionStorage` token handling, and defensive HTTP headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`). |
