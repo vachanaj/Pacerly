@@ -90,7 +90,7 @@ Deployment health on `https://group-4-m7011e-ltu.se` was verified across GitOps 
 
 
 ### 3. Load Testing & Bottleneck Analysis (`REQ17` & `REQ18`)
-Full analysis: [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md).
+#### [**Full analysis**](docs/performance-report.md)
 
 * **Tool (`REQ18`):** [k6](https://k6.io) scripts in [`loadtest/`](loadtest/). [`main.js`](loadtest/k6/main.js) simulates runners who log in via Keycloak and use all services; [`run-in-cluster.sh`](loadtest/scripts/run-in-cluster.sh) runs it as a Kubernetes Job and records pod CPU/memory, PostgreSQL connections and RabbitMQ queue depth.
 * **Environment:** `https://group-4-m7011e-ltu.se`, single-node k3s VM (4 vCPU, 7.7 GiB RAM), one shared PostgreSQL and one RabbitMQ. k6 runs in the same cluster.
@@ -100,7 +100,7 @@ Full analysis: [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md).
   * **SLOs:** p95 < 500 ms, p99 < 1500 ms, errors < 1%
 * **Configurations:** **original** (1 replica per service) and **final** (2–3 replicas, two database indexes, a connection limit per pod, RabbitMQ tuning).
 
-#### Benchmark Results
+#### **Benchmark Results**
 **Load test (50 VUs), final configuration:**
 
 | Endpoint / Scenario | Requests | Throughput (req/s) | p50 Latency (ms) | p95 Latency (ms) | p99 Latency (ms) | Error Rate (%) |
@@ -128,8 +128,8 @@ Full analysis: [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md).
 * **Remaining: commits waiting for the VM disk.** 85% of PostgreSQL's wait time is spent flushing the write-ahead log, on a node at 100% CPU. It mainly affects `POST /activities` (p95 1.5 s at 400 VUs). **Next steps:** faster storage, or a separate database node.
 * **Bug found:** after a restart, two RabbitMQ consumers silently never reconnected. Fixed with a retry loop.
 
-#### Reproduction Instructions
-Quick start below; paths are relative to the repository root. The full procedure used for the results, including the data reset before each run and the extra measurements (`vmstat`, `pg-waits.sh`), is in [Appendix A of `docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md#appendix-a--reproducing-the-tests).
+#### **Reproduction Instructions**
+Quick start below; paths are relative to the repository root. The full procedure used for the results, including the data reset before each run and the extra measurements (`vmstat`, `pg-waits.sh`), is in [Appendix A of performance report](docs/performance-report.md#appendix-a--reproducing-the-tests).
 ```bash
 # [Laptop, with k6 or Docker] create the 50 test users (re-run with -e ACTION=delete first to reset them)
 k6 run -e KEYCLOAK_URL=https://group-4-m7011e-ltu.se/auth -e KEYCLOAK_REALM=pacerly \
@@ -187,7 +187,7 @@ Not included in this submission
 | **REQ14** | System must implement loosely coupled architecture where individual microservices can be updated and restarted separately, e.g., implement an event-driven architecture using message queues (RabbitMQ, Kafka) for intra-communication between microservices | **RabbitMQ Event-Driven Architecture:** Deployed via `helm/pacerly/charts/rabbitmq/`. `activity-service` persists `activity.logged` events in `outbox_events` and publishes them to topic exchange `pacerly.events` (routing key `activity.logged`). `equipment-service` and `adaptive-pacing-service` consume from independent durable queues with idempotency ledgers (`shoe_mileage_logs`, `fatigue_activity_ledger`), ensuring zero lost or duplicate updates across service restarts. |
 | **REQ15** | System must include comprehensive API documentation using OpenAPI, Swagger, or AsyncAPI specifications | **OpenAPI & AsyncAPI Specs:**<br>• **OpenAPI / Swagger UI:** Automatically served by FastAPI at `/user/docs`, `/activities/docs`, `/shoes/docs`, and `/paces/docs` (with JSON schemas at `.../openapi.json`).<br>• **AsyncAPI 2.6:** Machine-readable RabbitMQ event contract in `docs/asyncapi.yaml` and human-readable reference in `docs/api-and-events.md`. |
 | **REQ16** | Project must include comprehensive architecture diagram using C4 model or equivalent architectural documentation, and documentation in GitHub repository | **Architecture Documentation:** Documented in `docs/architecture.md` and `README.md`, detailing C4 context, container diagrams, Kubernetes Ingress routing, database isolation, and synchronous vs. asynchronous communication flows. |
-| **REQ17** | Project must include performance analysis with load testing results and bottleneck identification | **Performance analysis:** [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md) and *Core verification §3*. Load (50 VUs) and stress (up to 400 VUs) tests on the original and final configuration. The bottlenecks found were the `activity-service` CPU limit, then the shared PostgreSQL (connections and missing indexes), and finally disk commit latency. The final configuration has +62% throughput and −86% p95/p99 under stress. |
+| **REQ17** | Project must include performance analysis with load testing results and bottleneck identification | **Performance analysis:** [`docs/performance-report.md`](docs/performance-report.md) and *Core verification §3*. Load (50 VUs) and stress (up to 400 VUs) tests on the original and final configuration. The bottlenecks found were the `activity-service` CPU limit, then the shared PostgreSQL (connections and missing indexes), and finally disk commit latency. The final configuration has +62% throughput and −86% p95/p99 under stress. |
 | **REQ18** | Project must include implemented script or tool that generates traffic to simulate system load | **k6 traffic generator** in [`loadtest/`](loadtest/): `k6/main.js` simulates authenticated runners across all services; `k6/seed-users.js` creates the test users; `scripts/run-in-cluster.sh` runs the test as a Kubernetes Job and collects metrics. |
 | **REQ19** | System must implement secure authentication using JWT or OAuth 2.0 based on Keycloak | **Keycloak OIDC & JWKS Validation:** `backend/keycloak/realm-pacerly.json` defines the `pacerly` realm and public PKCE client `pacerly-frontend`. `frontend/src/auth.jsx` manages Authorization Code + PKCE (`S256`) login and token refresh; `backend/shared/auth.py` validates `RS256` JWT signatures against Keycloak's internal JWKS endpoint (`.../protocol/openid-connect/certs`). |
 | **REQ20** | System must provide authorization mechanisms to restrict access to sensitive data and operations based on user roles | **RBAC & Ownership Enforcement:** `realm-pacerly.json` defines realm roles `runner` (default) and `admin`. `require_role("admin")` in `backend/shared/auth.py` protects `GET /user/admin/profiles` (`403 Forbidden` for regular runners), while all `/user/me`, `/activities`, `/shoes`, and `/paces` endpoints filter queries strictly by JWT `sub` (`current_user.user_id`). |
