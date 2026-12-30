@@ -117,12 +117,12 @@ erDiagram
 
 ## 2. Service Ownership & Table Breakdown
 
-| Microservice | Owned Tables | Primary Keys & Constraints |
-| :--- | :--- | :--- |
-| **User Service (`user_svc`)** | `user_profiles` | `user_id` (`PK`, Keycloak `sub`), `email` (`UK`) |
-| **Activity Service (`activity_svc`)** | `activities`, `activity_splits`, `outbox_events` | `activity_id` (`PK`), `split_id` (`PK`, `FK` → `activities`), `event_id` (`PK`) |
-| **Equipment Service (`equipment_svc`)** | `shoes`, `shoe_mileage_logs` | `shoe_id` (`PK`), `log_id` (`PK`, `FK` → `shoes`), `activity_id` (`UK`) |
-| **Adaptive Pacing Service (`pacing_svc`)** | `adaptive_pace_profiles`, `fatigue_activity_ledger` | `user_id` (`PK`), `activity_id` (`PK`) |
+| Microservice | Owned Tables | Primary Keys & Constraints | Secondary Indexes |
+| :--- | :--- | :--- | :--- |
+| **User Service (`user_svc`)** | `user_profiles` | `user_id` (`PK`, Keycloak `sub`), `email` (`UK`) | — |
+| **Activity Service (`activity_svc`)** | `activities`, `activity_splits`, `outbox_events` | `activity_id` (`PK`), `split_id` (`PK`, `FK` → `activities`), `event_id` (`PK`) | `idx_activities_user_started` on `activities (user_id, started_at DESC)`, `idx_activity_splits_activity` on `activity_splits (activity_id)` |
+| **Equipment Service (`equipment_svc`)** | `shoes`, `shoe_mileage_logs` | `shoe_id` (`PK`), `log_id` (`PK`, `FK` → `shoes`), `activity_id` (`UK`) | — |
+| **Adaptive Pacing Service (`pacing_svc`)** | `adaptive_pace_profiles`, `fatigue_activity_ledger` | `user_id` (`PK`), `activity_id` (`PK`) | — |
 
 ---
 
@@ -138,3 +138,7 @@ erDiagram
 4. **Database-Computed Column & Pre-Aggregated Read Models:**
    - `shoes.wear_percentage` is implemented as a PostgreSQL **generated column** derived from `current_mileage_km` and `max_lifespan_km`, preventing drift between stored mileage and displayed wear percentage.
    - `adaptive_pace_profiles` caches `rolling_7d_distance_km`, `rolling_7d_fatigue_score`, `fatigue_state`, `pace_adjustment_factor`, and all four target paces (`target_easy_pace_sec`, `target_tempo_pace_sec`, `target_interval_pace_sec`, `target_long_run_pace_sec`) so dashboard `GET` requests return immediately without re-aggregating historical runs on every page load.
+5. **Secondary Indexes on the Activity Query Paths:**
+   - `idx_activities_user_started` (`activities (user_id, started_at DESC)`) serves `GET /activities`, which lists one runner's workouts newest first. The index matches both the filter and the sort order.
+   - `idx_activity_splits_activity` (`activity_splits (activity_id)`) serves the split lookup in `GET /activities/{id}` and the `ON DELETE CASCADE` of `DELETE /activities/{id}`. PostgreSQL doesn't index foreign-key columns automatically.
+   - Both indexes were added after load testing showed full-table scans: with about 55,000 activities and 520,000 splits, these queries dominated PostgreSQL's CPU. See [`PERFORMANCE_REPORT.md`](PERFORMANCE_REPORT.md).
