@@ -1,6 +1,7 @@
 # Lab Report
-**Domain:** `https://group-4-m7011e-ltu.se`  
-**Kubernetes Namespace:** `pacerly-app`     
+**Domain:** [https://group-4-m7011e-ltu.se](https://group-4-m7011e-ltu.se)  
+**Demo Video:** [Watch on Google Drive](https://drive.google.com/file/d/10i8WH1qtH6qUr5aY9HVSohJPixsIM8mC/view)  
+**Kubernetes Namespace:** `pacerly-app`  
 **Team:** Gia Bach Chu, Naquib Aqlan Jamal Iskandar, Vachana Javali
 
 ## Purpose and Scope
@@ -154,7 +155,7 @@ export RABBITMQ_POD=$(kubectl get pods -n pacerly-app -o name | grep rabbitmq | 
 | Team Member | Primary Responsibilities & Deliverables |
 | :--- | :--- |
 | **Bach Chu** | Keycloak OIDC/PKCE authentication & RBAC (realm-pacerly.json, shared/auth.py), User Service (/user/me, GDPR export/erasure, admin directory), React Landing & Profile UI, frontend containerization & Helm integration. |
-| **Naquib** | Activity Service (`/activities` CRUD, outbox publishing), Equipment Service (`/shoes` CRUD, mileage consumer), RabbitMQ (`pacerly.events` exchange, `activity.logged` routing, retry & broker tuning), React Log a Run UI, and README & system documentation (REQ9, REQ15, REQ16, REQ21, REQ23–REQ26). |
+| **Naquib** | Activity Service (`/activities` CRUD, outbox publishing), Equipment Service (`/shoes` CRUD, mileage consumer), RabbitMQ (`pacerly.events` exchange, `activity.logged` routing, retry & broker tuning), React Log a Run UI, README & system documentation (REQ9, REQ15, REQ16, REQ21, REQ23–REQ26), and demo video. |
 | **Vachana** | Adaptive Pacing Service (`/paces`: 7-day fatigue model, zone pace targets, `activity.logged` consumer) and its Helm subchart (`helm/pacerly/charts/adaptive-pacing-service`), React Dashboard UI (shoe rotation & adaptive paces), CI/CD pipeline (`.github/workflows/ci.yml`, Argo CD `helm/argocd/pacerly-app.yaml`), database schema design (`databases/`, `docs/database.md`), and performance testing (k6 load generator in `loadtest/`, load/stress analysis in `docs/PERFORMANCE_REPORT.md`, database indexes and connection-pool budget). |
 ---
 
